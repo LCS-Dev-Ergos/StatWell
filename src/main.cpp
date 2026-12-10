@@ -1,13 +1,17 @@
 #include "statwell/cpu.hpp"
+#include "statwell/disk.hpp"
 #include "statwell/load.hpp"
 #include "statwell/memory.hpp"
 
 #include <charconv>
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <thread>
 
@@ -17,10 +21,11 @@ constexpr int max_interval_ms = 5'000;
 constexpr int default_interval_ms = 200;
 
 constexpr std::string_view usage =
-    "Usage: statwell [sample] [--metric load|cpu|memory] [--format json] [--interval-ms N]\n"
+    "Usage: statwell [sample] [--metric load|cpu|memory|disk] [--format json] [--interval-ms N]\n"
+    "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
     "  --interval-ms N  CPU sampling interval, 50 to 5000 ms (default: 200).\n";
 
-enum class Metric : std::uint8_t { load, cpu, memory };
+enum class Metric : std::uint8_t { load, cpu, memory, disk };
 
 int invalid_arguments() {
   std::cerr << usage;
@@ -37,7 +42,15 @@ std::optional<Metric> metric_named(std::string_view name) noexcept {
   if (name == "memory") {
     return Metric::memory;
   }
+  if (name == "disk") {
+    return Metric::disk;
+  }
   return std::nullopt;
+}
+
+std::string_view default_disk_path() noexcept {
+  const char *home = std::getenv("HOME");
+  return home != nullptr && *home != '\0' ? home : "/";
 }
 
 std::optional<int> parse_interval(std::string_view value) noexcept {
@@ -87,6 +100,11 @@ void write_fields(const statwell::MemorySample &memory) {
             << statwell::pressure_name(memory.pressure) << '"';
 }
 
+void write_fields(const statwell::DiskSample &disk) {
+  std::cout << ",\"total_bytes\":" << disk.total_bytes
+            << ",\"available_bytes\":" << disk.available_bytes;
+}
+
 template <class Sample>
 int write_sample(std::string_view name, const statwell::Result<Sample> &result) {
   const auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -105,9 +123,10 @@ int write_sample(std::string_view name, const statwell::Result<Sample> &result) 
 }
 } // namespace
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv) try {
   std::optional<Metric> selected;
   std::optional<int> interval;
+  std::optional<std::string_view> disk_path;
   int index = 1;
   if (index < argc && std::string_view(argv[index]) == "sample") {
     ++index;
@@ -133,13 +152,15 @@ int main(int argc, char **argv) {
       if (!interval) {
         return invalid_arguments();
       }
+    } else if (option == "--disk-path") {
+      disk_path = value;
     } else if (option != "--format" || value != "json") {
       return invalid_arguments();
     }
   }
 
   const auto metric = selected.value_or(Metric::load);
-  if (interval && metric != Metric::cpu) {
+  if ((interval && metric != Metric::cpu) || (disk_path && metric != Metric::disk)) {
     return invalid_arguments();
   }
   switch (metric) {
@@ -150,5 +171,11 @@ int main(int argc, char **argv) {
         "cpu", sample_cpu(std::chrono::milliseconds(interval.value_or(default_interval_ms))));
   case Metric::memory:
     return write_sample("memory", statwell::sample_memory());
+  case Metric::disk:
+    return write_sample(
+        "disk", statwell::sample_disk(std::string(disk_path.value_or(default_disk_path()))));
   }
+} catch (const std::exception &) {
+  std::cerr << "statwell: sampling failed\n";
+  return 1;
 }
