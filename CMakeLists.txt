@@ -7,14 +7,22 @@ endif()
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
-add_library(statwell_core STATIC src/network.cpp src/battery.cpp src/disk.cpp src/memory.cpp src/load.cpp src/cpu.cpp)
+add_library(statwell_core STATIC
+  src/battery.cpp
+  src/cpu.cpp
+  src/disk.cpp
+  src/load.cpp
+  src/memory.cpp
+  src/network.cpp
+  src/sample.cpp)
 add_library(StatWell::statwell_core ALIAS statwell_core)
 target_include_directories(statwell_core PUBLIC include)
 target_compile_features(statwell_core PUBLIC cxx_std_23)
 if(APPLE)
   target_link_libraries(statwell_core PRIVATE "-framework CoreFoundation" "-framework IOKit")
 endif()
-add_executable(statwell src/main.cpp)
+add_executable(statwell src/main.cpp src/sample_output.cpp)
+target_compile_definitions(statwell PRIVATE STATWELL_VERSION="${PROJECT_VERSION}")
 target_link_libraries(statwell PRIVATE StatWell::statwell_core)
 foreach(target statwell_core statwell)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -23,7 +31,7 @@ endforeach()
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
-  foreach(metric cpu network battery disk memory)
+  foreach(metric battery cpu disk memory network)
     add_executable(${metric}_test tests/${metric}.cpp)
     target_link_libraries(${metric}_test PRIVATE StatWell::statwell_core)
     target_compile_options(${metric}_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
@@ -31,6 +39,13 @@ if(BUILD_TESTING)
     add_test(NAME sample_${metric} COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_${metric}.py" "$<TARGET_FILE:statwell>")
   endforeach()
+  add_executable(sample_test tests/sample.cpp)
+  target_include_directories(sample_test PRIVATE src)
+  target_compile_options(sample_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  target_link_libraries(sample_test PRIVATE StatWell::statwell_core)
+  add_test(NAME sample_contract COMMAND sample_test)
+  add_test(NAME sample_selection COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_selection.py" "$<TARGET_FILE:statwell>")
   add_test(NAME sample_load COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_load.py" "$<TARGET_FILE:statwell>")
 endif()

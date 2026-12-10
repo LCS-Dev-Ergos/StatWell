@@ -47,10 +47,7 @@ class SampleMemory(unittest.TestCase):
         self.assertEqual(memory["used_bytes"] + memory["available_bytes"], capacity)
         self.assertIn(memory["pressure"], {"unknown", "normal", "warning", "critical"})
 
-    def test_interval_requires_cpu(self):
-        result = self.invoke("sample", "--metric", "memory", "--interval-ms", "50")
-        self.assertEqual(result.returncode, 2)
-        self.assertEqual(result.stdout, "")
+
 
 
 if __name__ == "__main__":

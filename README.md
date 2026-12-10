@@ -21,3 +21,7 @@ Use `--metric disk` to read the capacity and available bytes of the filesystem c
 Use `--metric battery` to read internal battery percentage, charging state and external power. Systems without an internal battery report `unsupported`.
 
 Use `--metric network --interface NAME` to read receive and transmit rates in bytes per second over the sampling interval.
+
+## Selecting Metrics
+
+With no selection, the CLI reads CPU, memory, load, disk and battery. Repeat `--metric` to select a set. Network sampling requires an explicit interface. CPU and network share a single measurement interval. Each selected metric carries its own status. The command succeeds when any selected metric succeeds, returns 1 when all selected probes fail and returns 2 for invalid arguments.

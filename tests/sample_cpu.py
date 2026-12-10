@@ -55,17 +55,10 @@ class SampleCpu(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
 
-    def test_interval_requires_cpu(self):
+    def test_interval_is_ignored_for_load(self):
         result = self.invoke("sample", "--metric", "load", "--interval-ms", "50")
-        self.assertEqual(result.returncode, 2)
-        self.assertEqual(result.stdout, "")
-
-    def test_conflicting_metrics(self):
-        for first, second in (("load", "cpu"), ("cpu", "load")):
-            with self.subTest(first=first, second=second):
-                result = self.invoke("sample", "--metric", first, "--metric", second)
-                self.assertEqual(result.returncode, 2)
-                self.assertEqual(result.stdout, "")
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        self.assertEqual(json.loads(result.stdout)["metrics"]["load"]["status"], "ok")
 
 
 if __name__ == "__main__":
