@@ -3,6 +3,7 @@
 #include "statwell/disk.hpp"
 #include "statwell/load.hpp"
 #include "statwell/memory.hpp"
+#include "statwell/network.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -22,12 +23,12 @@ constexpr int max_interval_ms = 5'000;
 constexpr int default_interval_ms = 200;
 
 constexpr std::string_view usage =
-    "Usage: statwell [sample] [--metric load|cpu|memory|disk|battery] [--format json] "
-    "[--interval-ms N]\n"
+    "Usage: statwell [sample] [--metric load|cpu|memory|disk|battery|network] [--format json]\n"
     "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
-    "  --interval-ms N  CPU sampling interval, 50 to 5000 ms (default: 200).\n";
+    "  --interface NAME  Interface to sample (required for network).\n"
+    "  --interval-ms N  CPU and network interval, 50 to 5000 ms (default: 200).\n";
 
-enum class Metric : std::uint8_t { load, cpu, memory, disk, battery };
+enum class Metric : std::uint8_t { load, cpu, memory, disk, battery, network };
 
 int invalid_arguments() {
   std::cerr << usage;
@@ -49,6 +50,9 @@ std::optional<Metric> metric_named(std::string_view name) noexcept {
   }
   if (name == "battery") {
     return Metric::battery;
+  }
+  if (name == "network") {
+    return Metric::network;
   }
   return std::nullopt;
 }
@@ -88,6 +92,23 @@ statwell::Result<statwell::CpuSample> sample_cpu(std::chrono::milliseconds inter
   return statwell::derive_cpu(*before, *after);
 }
 
+statwell::Result<statwell::NetworkSample> sample_network(std::string_view interface_name,
+                                                         std::chrono::milliseconds interval) {
+  const auto before = statwell::read_network_counters(interface_name);
+  if (!before) {
+    return std::unexpected(before.error());
+  }
+
+  const auto started = std::chrono::steady_clock::now();
+  std::this_thread::sleep_for(interval);
+  const auto after = statwell::read_network_counters(interface_name);
+  const auto finished = std::chrono::steady_clock::now();
+  if (!after) {
+    return std::unexpected(after.error());
+  }
+  return statwell::derive_network(*before, *after, finished - started);
+}
+
 void write_fields(const statwell::LoadSample &load) {
   std::cout << ",\"one_minute\":" << load.one_minute << ",\"five_minutes\":" << load.five_minutes
             << ",\"fifteen_minutes\":" << load.fifteen_minutes;
@@ -116,6 +137,11 @@ void write_fields(const statwell::BatterySample &battery) {
             << ",\"external_power\":" << battery.external_power;
 }
 
+void write_fields(const statwell::NetworkSample &network) {
+  std::cout << ",\"download_bytes_per_second\":" << network.download_bytes_per_second
+            << ",\"upload_bytes_per_second\":" << network.upload_bytes_per_second;
+}
+
 template <class Sample>
 int write_sample(std::string_view name, const statwell::Result<Sample> &result) {
   const auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -138,6 +164,7 @@ int main(int argc, char **argv) try {
   std::optional<Metric> selected;
   std::optional<int> interval;
   std::optional<std::string_view> disk_path;
+  std::optional<std::string_view> interface_name;
   int index = 1;
   if (index < argc && std::string_view(argv[index]) == "sample") {
     ++index;
@@ -165,21 +192,24 @@ int main(int argc, char **argv) try {
       }
     } else if (option == "--disk-path") {
       disk_path = value;
+    } else if (option == "--interface") {
+      interface_name = value;
     } else if (option != "--format" || value != "json") {
       return invalid_arguments();
     }
   }
 
   const auto metric = selected.value_or(Metric::load);
-  if ((interval && metric != Metric::cpu) || (disk_path && metric != Metric::disk)) {
+  if ((interval && metric != Metric::cpu && metric != Metric::network) ||
+      (disk_path && metric != Metric::disk) || (interface_name && metric != Metric::network)) {
     return invalid_arguments();
   }
+  const auto sampling_interval = std::chrono::milliseconds(interval.value_or(default_interval_ms));
   switch (metric) {
   case Metric::load:
     return write_sample("load", statwell::sample_load());
   case Metric::cpu:
-    return write_sample(
-        "cpu", sample_cpu(std::chrono::milliseconds(interval.value_or(default_interval_ms))));
+    return write_sample("cpu", sample_cpu(sampling_interval));
   case Metric::memory:
     return write_sample("memory", statwell::sample_memory());
   case Metric::disk:
@@ -187,6 +217,11 @@ int main(int argc, char **argv) try {
         "disk", statwell::sample_disk(std::string(disk_path.value_or(default_disk_path()))));
   case Metric::battery:
     return write_sample("battery", statwell::sample_battery());
+  case Metric::network:
+    if (!interface_name || interface_name->empty()) {
+      return invalid_arguments();
+    }
+    return write_sample("network", sample_network(*interface_name, sampling_interval));
   }
 } catch (const std::exception &) {
   std::cerr << "statwell: sampling failed\n";

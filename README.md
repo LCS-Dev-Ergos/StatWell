@@ -19,3 +19,5 @@ Use `--metric memory` to read physical memory capacity, used and available bytes
 Use `--metric disk` to read the capacity and available bytes of the filesystem containing `--disk-path PATH`. The default path is the home directory.
 
 Use `--metric battery` to read internal battery percentage, charging state and external power. Systems without an internal battery report `unsupported`.
+
+Use `--metric network --interface NAME` to read receive and transmit rates in bytes per second over the sampling interval.

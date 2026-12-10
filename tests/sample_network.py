@@ -1,0 +1,74 @@
+import json
+import math
+import socket
+import subprocess
+import sys
+import time
+import unittest
+
+
+BINARY = sys.argv.pop(1)
+LOOPBACK = "lo0" if sys.platform == "darwin" else "lo"
+
+
+class SampleNetwork(unittest.TestCase):
+    def invoke(self, *args):
+        return subprocess.run(
+            [BINARY, "sample", "--metric", "network", *args],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+
+    def assert_rates(self, arguments, seconds):
+        start = time.monotonic()
+        result = self.invoke("--interface", LOOPBACK, *arguments)
+        elapsed = time.monotonic() - start
+        self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
+        self.assertGreaterEqual(elapsed, seconds)
+        document = json.loads(result.stdout)
+        self.assertEqual(document["schema_version"], 1)
+        self.assertEqual(set(document["metrics"]), {"network"})
+        network = document["metrics"]["network"]
+        fields = {"download_bytes_per_second", "upload_bytes_per_second"}
+        self.assertEqual(set(network), {"status", *fields})
+        self.assertEqual(network["status"], "ok")
+        for field in fields:
+            self.assertIn(type(network[field]), (int, float))
+            self.assertTrue(math.isfinite(network[field]))
+            self.assertGreaterEqual(network[field], 0)
+
+    def test_explicit_interval(self):
+        self.assert_rates(("--interval-ms", "50", "--format", "json"), 0.05)
+
+    def test_default_interval(self):
+        self.assert_rates((), 0.2)
+
+    def test_interface_is_required(self):
+        for arguments in ((), ("--interface",), ("--interface", "")):
+            with self.subTest(arguments=arguments):
+                result = self.invoke(*arguments)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+
+    def test_unknown_interface_is_unavailable(self):
+        names = {name for _, name in socket.if_nameindex()}
+        missing = next(f"swtest{index}" for index in range(len(names) + 1)
+                       if f"swtest{index}" not in names)
+        result = self.invoke("--interface", missing, "--interval-ms", "50")
+        self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
+        self.assertEqual(
+            json.loads(result.stdout)["metrics"]["network"],
+            {"status": "error", "error": "unavailable", "native_code": 0},
+        )
+
+    def test_invalid_interval(self):
+        for interval in ("49", "5001", "50ms"):
+            with self.subTest(interval=interval):
+                result = self.invoke("--interface", LOOPBACK, "--interval-ms", interval)
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
+
+
+if __name__ == "__main__":
+    unittest.main()
