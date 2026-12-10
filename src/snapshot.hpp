@@ -1,0 +1,30 @@
+#pragma once
+
+#include "statwell/sample.hpp"
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+
+namespace statwell {
+struct SnapshotMetric {
+  SampleAttempt attempt{};
+  std::int64_t value_at_unix_ms{};
+  std::int64_t max_age_ms{};
+  bool refreshing{};
+  std::optional<ProbeError> error;
+  std::optional<MetricValue> value;
+};
+
+struct Snapshot {
+  std::string instance_id;
+  std::uint64_t sequence{};
+  std::int64_t captured_at_unix_ms{};
+  std::array<SnapshotMetric, metric_count> metrics{};
+};
+
+[[nodiscard]] Snapshot make_oneshot_snapshot(const SampleBatch &batch);
+[[nodiscard]] std::string snapshot_instance_id();
+[[nodiscard]] std::string render_snapshot(const Snapshot &snapshot);
+} // namespace statwell

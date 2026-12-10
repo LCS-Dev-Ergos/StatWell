@@ -52,10 +52,18 @@ struct SampleOptions {
 using MetricValue =
     std::variant<CpuSample, MemorySample, LoadSample, DiskSample, BatterySample, NetworkSample>;
 
+/// Timing of the latest attempt for this metric within the batch.
+struct SampleAttempt {
+  std::uint64_t sequence{}; ///< Counts attempts including failed reads; zero before any attempt.
+  std::int64_t sampled_at_unix_ms{}; ///< Wall time at completion of the latest attempt.
+  std::int64_t duration_us{}; ///< Monotonic duration of that attempt, excluding the interval wait.
+};
+
 /// One selected metric and the outcome of sampling it.
 struct MetricReading {
   Metric metric;
   Result<MetricValue> value;
+  SampleAttempt attempt{};
 };
 
 /// Owns the selected readings and the Unix wall time in milliseconds at batch completion.

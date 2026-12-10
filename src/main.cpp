@@ -1,4 +1,5 @@
 #include "sample_output.hpp"
+#include "snapshot.hpp"
 #include "statwell/sample.hpp"
 
 #include <algorithm>
@@ -12,10 +13,11 @@
 namespace {
 constexpr std::string_view usage =
     "Usage: statwell [sample] [--metric NAME]... [--format json|kv] [--version]\n"
+    "       statwell snapshot [--disk-path PATH] [--interface NAME]\n"
     "  --metric NAME     cpu, memory, load, disk, battery, network\n"
     "                    Defaults to all except network. May be repeated.\n"
     "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
-    "  --interface NAME  Interface to sample (required for network).\n"
+    "  --interface NAME  Interface to sample. Required to obtain network rates.\n"
     "  --interval-ms N   CPU and network interval, 50 to 5000 ms (default: 200).\n";
 
 int invalid_arguments() {
@@ -39,9 +41,45 @@ std::optional<std::chrono::milliseconds> parse_interval(std::string_view value) 
   }
   return interval;
 }
+int run_snapshot(int argc, char **argv) {
+  statwell::SampleOptions options;
+  int index = 2;
+  while (index < argc) {
+    const std::string_view option = argv[index++];
+    if (option == "--help" || option == "-h") {
+      std::cout << usage;
+      return 0;
+    }
+    if (index == argc) {
+      return invalid_arguments();
+    }
+
+    const std::string_view value = argv[index++];
+    if (option == "--disk-path") {
+      options.disk_path = value;
+    } else if (option == "--interface") {
+      options.interface_name = value;
+    } else {
+      return invalid_arguments();
+    }
+  }
+
+  options.selected.fill(true);
+  std::cout << statwell::render_snapshot(
+      statwell::make_oneshot_snapshot(statwell::sample(options)));
+  if (!std::cout.flush()) {
+    std::cerr << "statwell: cannot write snapshot\n";
+    return 1;
+  }
+  return 0;
+}
 } // namespace
 
 int main(int argc, char **argv) try {
+  if (argc > 1 && std::string_view(argv[1]) == "snapshot") {
+    return run_snapshot(argc, argv);
+  }
+
   statwell::SampleOptions options;
   bool explicit_metrics = false;
   bool key_value = false;

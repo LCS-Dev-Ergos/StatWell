@@ -12,24 +12,14 @@ using statwell::Metric;
 using statwell::MetricReading;
 using namespace std::chrono_literals;
 
-enum class Event : std::uint8_t {
-  cpu,
-  memory,
-  load,
-  disk,
-  battery,
-  network,
-  measure,
-  wait,
-  capture
-};
+enum class Event : std::uint8_t { cpu, memory, load, disk, battery, network, wait };
 
 struct Fixture {
   std::array<Event, 16> events{};
   std::size_t event_count{};
   std::size_t cpu_reads{};
   std::size_t network_reads{};
-  std::size_t clock_reads{};
+  std::chrono::microseconds elapsed{};
   std::chrono::milliseconds waited{};
   std::string_view disk_path;
   std::string_view interface_name;
@@ -53,10 +43,13 @@ void record(Event event) noexcept {
     std::abort();
   }
   fixture.events[fixture.event_count++] = event;
+  if (event != Event::wait) {
+    fixture.elapsed += 10us;
+  }
 }
 
 void expect_events(std::initializer_list<Event> events) {
-  expect(events.size() == fixture.event_count, "Only the selected probes and clocks are invoked");
+  expect(events.size() == fixture.event_count, "Only the selected probes are invoked");
   std::size_t index = 0;
   for (const Event event : events) {
     expect(event == fixture.events[index++], "Sampling called a probe outside its phase");
@@ -97,16 +90,13 @@ constexpr statwell::detail::SampleSources sources{
         [](std::chrono::milliseconds elapsed) {
           record(Event::wait);
           fixture.waited = elapsed;
+          fixture.elapsed += 2s;
         },
     .measurement_time =
-        []() noexcept {
-          record(Event::measure);
-          return std::chrono::steady_clock::time_point(fixture.clock_reads++ == 0 ? 0s : 2s);
-        },
+        []() noexcept { return std::chrono::steady_clock::time_point(fixture.elapsed); },
     .capture_time =
         []() noexcept {
-          record(Event::capture);
-          return std::chrono::system_clock::time_point(123s + 456ms);
+          return std::chrono::system_clock::time_point(123s + 456ms + fixture.elapsed);
         },
 };
 
@@ -124,7 +114,7 @@ void check_default_batch() {
   fixture = {};
   const statwell::SampleOptions options;
   const auto batch = statwell::detail::sample_with_sources(options, sources);
-  expect(batch.captured_at_unix_ms == 123'456, "The capture time is in Unix milliseconds");
+  expect(batch.captured_at_unix_ms == 125'456, "The capture time is in Unix milliseconds");
   expect(batch.readings.size() == 5, "The default selection includes the five baseline metrics");
   const auto *cpu = value_for<statwell::CpuSample>(batch.readings[0], Metric::cpu);
   const auto *memory = value_for<statwell::MemorySample>(batch.readings[1], Metric::memory);
@@ -138,8 +128,14 @@ void check_default_batch() {
   expect(has_error(batch.readings[4], Metric::battery, ErrorCode::unsupported),
          "An unsupported battery is retained beside successful readings");
   expect(fixture.waited == statwell::default_sample_interval, "CPU uses the default interval");
+  expect(batch.readings[0].attempt.sequence == 2 &&
+             batch.readings[0].attempt.sampled_at_unix_ms == 125'456 &&
+             batch.readings[0].attempt.duration_us == 10,
+         "CPU timing belongs to its second probe call and excludes the wait");
+  expect(batch.readings[4].attempt.sequence == 1 && batch.readings[4].attempt.duration_us == 10,
+         "Failed gauge attempts also carry a measured duration");
   expect_events({Event::cpu, Event::wait, Event::cpu, Event::memory, Event::load, Event::disk,
-                 Event::battery, Event::capture});
+                 Event::battery});
 }
 
 void check_shared_interval() {
@@ -156,13 +152,15 @@ void check_shared_interval() {
   const auto *network = value_for<statwell::NetworkSample>(batch.readings[1], Metric::network);
   expect(cpu != nullptr && cpu->total_percent == 50.0,
          "CPU derives a reading across the shared wait");
-  expect(network != nullptr && network->download_bytes_per_second == 10.0 &&
-             network->upload_bytes_per_second == 20.0,
+  const double measured_seconds = std::chrono::duration<double>(2s + 20us).count();
+  expect(network != nullptr && network->download_bytes_per_second == 20.0 / measured_seconds &&
+             network->upload_bytes_per_second == 40.0 / measured_seconds,
          "Network divides by the actual elapsed steady time");
   expect(fixture.interface_name == options.interface_name, "The specified network name is passed");
   expect(fixture.waited == 75ms, "One wait uses the requested interval");
-  expect_events({Event::cpu, Event::network, Event::measure, Event::wait, Event::cpu,
-                 Event::network, Event::measure, Event::capture});
+  expect(batch.readings[1].attempt.sequence == 2 && batch.readings[1].attempt.duration_us == 10,
+         "Network reports the last call duration separately from the sampling interval");
+  expect_events({Event::cpu, Event::network, Event::wait, Event::cpu, Event::network});
 }
 
 void check_partial_errors() {
@@ -183,8 +181,10 @@ void check_partial_errors() {
          "A gauge succeeds alongside rate failures");
   expect(has_error(batch.readings[2], Metric::network, ErrorCode::system_failure, 42),
          "A second-read failure preserves its native diagnostic");
-  expect_events({Event::cpu, Event::network, Event::measure, Event::wait, Event::network,
-                 Event::load, Event::capture});
+  expect(batch.readings[0].attempt.sequence == 1 && batch.readings[2].attempt.sequence == 2 &&
+             batch.readings[2].attempt.duration_us == 10,
+         "Partial failures retain the attempted sequence and last call duration");
+  expect_events({Event::cpu, Event::network, Event::wait, Event::network, Event::load});
 }
 
 void check_selective_sampling() {
@@ -196,7 +196,7 @@ void check_selective_sampling() {
   expect(batch.readings.size() == 1 &&
              value_for<statwell::LoadSample>(batch.readings.front(), Metric::load) != nullptr,
          "One-shot gauge selection does not read other metrics");
-  expect_events({Event::load, Event::capture});
+  expect_events({Event::load});
 
   fixture = {};
   options.selected[statwell::metric_index(Metric::network)] = true;
@@ -204,7 +204,7 @@ void check_selective_sampling() {
   expect(missing_name.readings.size() == 2 &&
              has_error(missing_name.readings[1], Metric::network, ErrorCode::invalid_input),
          "An explicitly selected network requires an interface name");
-  expect_events({Event::load, Event::capture});
+  expect_events({Event::load});
 
   fixture = {};
   options.selected[statwell::metric_index(Metric::cpu)] = true;
@@ -216,13 +216,13 @@ void check_selective_sampling() {
              value_for<statwell::LoadSample>(bad_interval.readings[1], Metric::load) != nullptr &&
              has_error(bad_interval.readings[2], Metric::network, ErrorCode::invalid_input),
          "Invalid timing affects only the selected rate metrics");
-  expect_events({Event::load, Event::capture});
+  expect_events({Event::load});
 
   fixture = {};
   options.selected.fill(false);
   const auto empty = statwell::detail::sample_with_sources(options, sources);
   expect(empty.readings.empty(), "An explicitly empty selection stays empty");
-  expect_events({Event::capture});
+  expect_events({});
 }
 } // namespace
 

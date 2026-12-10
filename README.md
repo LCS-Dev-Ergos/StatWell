@@ -27,3 +27,11 @@ Use `--metric network --interface NAME` to read receive and transmit rates in by
 With no selection, the CLI reads CPU, memory, load, disk and battery. Repeat `--metric` to select a set. Network sampling requires an explicit interface. CPU and network share a single measurement interval. Each selected metric carries its own status. The command succeeds when any selected metric succeeds, returns 1 when all selected probes fail and returns 2 for invalid arguments.
 
 Use `--format kv` for line-oriented output. The first two lines are `schema.version=1` and `captured_at_unix_ms=N`, where N is the sample timestamp in Unix milliseconds. Selected metrics follow in CPU, memory, load, disk, battery and network order. Each group starts with `NAME.status=ok` or `NAME.status=error`, followed by its value fields on success or by `NAME.error` and `NAME.native_code` on failure.
+
+## One-Shot Snapshot
+
+`statwell snapshot` emits a version-1 snapshot for all six system metrics. Use `--disk-path PATH` to select the filesystem and `--interface NAME` to supply the interface for network readings. Without an interface the network record carries an `invalid_input` error. Each invocation has a fresh instance identifier and publication sequence 1.
+
+Each metric has its own attempt counter (`sequence`), completion time (`sampled_at_unix_ms`) and duration of the latest attempt (`sample_duration_us`). The duration excludes the wait between counter reads. A successful attempt sets `status` to `ok` and supplies a nested `value` and its timestamp (`value_at_unix_ms`). A failed one-shot reading sets `status` to `error`, supplies `error` and `native_code`, and leaves the value timestamp at zero.
+
+The freshness limit (`max_age_ms`) is 6000 for CPU and network, 15000 for memory and load, 90000 for battery and 180000 for disk. One-shot records always set `refreshing` to false. Writing the complete snapshot succeeds with status 0 even when individual probes fail. A stream write error returns status 1. Invalid arguments exit with status 2 and empty standard output.

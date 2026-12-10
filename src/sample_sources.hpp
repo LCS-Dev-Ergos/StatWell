@@ -12,7 +12,6 @@ struct SampleSources {
   Result<DiskSample> (*read_disk)(const std::string &) noexcept;
   Result<BatterySample> (*read_battery)() noexcept;
   Result<NetworkCounters> (*read_network)(std::string_view) noexcept;
-  // The monotonic clock measures intervals. The wall clock timestamps published attempts.
   void (*wait)(std::chrono::milliseconds);
   std::chrono::steady_clock::time_point (*measurement_time)() noexcept;
   std::chrono::system_clock::time_point (*capture_time)() noexcept;
