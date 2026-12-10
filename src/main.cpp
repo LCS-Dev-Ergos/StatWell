@@ -1,12 +1,103 @@
+#include "statwell/cpu.hpp"
 #include "statwell/load.hpp"
 
+#include <charconv>
 #include <chrono>
+#include <cstdint>
 #include <iomanip>
 #include <iostream>
+#include <optional>
 #include <string_view>
+#include <thread>
+
+namespace {
+constexpr int min_interval_ms = 50;
+constexpr int max_interval_ms = 5'000;
+constexpr int default_interval_ms = 200;
+
+constexpr std::string_view usage =
+    "Usage: statwell [sample] [--metric load|cpu] [--format json] [--interval-ms N]\n"
+    "  --interval-ms N  CPU sampling interval, 50 to 5000 ms (default: 200).\n";
+
+enum class Metric : std::uint8_t { load, cpu };
+
+int invalid_arguments() {
+  std::cerr << usage;
+  return 2;
+}
+
+std::optional<Metric> metric_named(std::string_view name) noexcept {
+  if (name == "load") {
+    return Metric::load;
+  }
+  if (name == "cpu") {
+    return Metric::cpu;
+  }
+  return std::nullopt;
+}
+
+std::optional<int> parse_interval(std::string_view value) noexcept {
+  if (value.empty()) {
+    return std::nullopt;
+  }
+
+  int interval = 0;
+  const auto *const begin = value.data();
+  const auto *const end = begin + value.size();
+  const auto [parsed, error] = std::from_chars(begin, end, interval);
+  if (error != std::errc{} || parsed != end || interval < min_interval_ms ||
+      interval > max_interval_ms) {
+    return std::nullopt;
+  }
+  return interval;
+}
+
+statwell::Result<statwell::CpuSample> sample_cpu(std::chrono::milliseconds interval) {
+  const auto before = statwell::read_cpu_ticks();
+  if (!before) {
+    return std::unexpected(before.error());
+  }
+
+  std::this_thread::sleep_for(interval);
+  const auto after = statwell::read_cpu_ticks();
+  if (!after) {
+    return std::unexpected(after.error());
+  }
+  return statwell::derive_cpu(*before, *after);
+}
+
+void write_fields(const statwell::LoadSample &load) {
+  std::cout << ",\"one_minute\":" << load.one_minute << ",\"five_minutes\":" << load.five_minutes
+            << ",\"fifteen_minutes\":" << load.fifteen_minutes;
+}
+
+void write_fields(const statwell::CpuSample &cpu) {
+  std::cout << ",\"user_percent\":" << cpu.user_percent
+            << ",\"system_percent\":" << cpu.system_percent
+            << ",\"total_percent\":" << cpu.total_percent;
+}
+
+template <class Sample>
+int write_sample(std::string_view name, const statwell::Result<Sample> &result) {
+  const auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+      std::chrono::system_clock::now().time_since_epoch());
+  std::cout << "{\"schema_version\":1,\"captured_at_unix_ms\":" << timestamp.count()
+            << ",\"metrics\":{\"" << name << "\":{";
+  if (result) {
+    std::cout << std::fixed << std::setprecision(6) << "\"status\":\"ok\"";
+    write_fields(*result);
+  } else {
+    std::cout << "\"status\":\"error\",\"error\":\"" << statwell::error_name(result.error().code)
+              << "\",\"native_code\":" << result.error().native_code;
+  }
+  std::cout << "}}}\n";
+  return result ? 0 : 1;
+}
+} // namespace
 
 int main(int argc, char **argv) {
-  constexpr std::string_view usage = "Usage: statwell [sample] [--metric load] [--format json]\n";
+  std::optional<Metric> selected;
+  std::optional<int> interval;
   int index = 1;
   if (index < argc && std::string_view(argv[index]) == "sample") {
     ++index;
@@ -18,28 +109,34 @@ int main(int argc, char **argv) {
       return 0;
     }
     if (index == argc) {
-      std::cerr << usage;
-      return 2;
+      return invalid_arguments();
     }
     const std::string_view value = argv[index++];
-    if (!((option == "--metric" && value == "load") || (option == "--format" && value == "json"))) {
-      std::cerr << usage;
-      return 2;
+    if (option == "--metric") {
+      const auto metric = metric_named(value);
+      if (!metric || (selected && selected != metric)) {
+        return invalid_arguments();
+      }
+      selected = metric;
+    } else if (option == "--interval-ms") {
+      interval = parse_interval(value);
+      if (!interval) {
+        return invalid_arguments();
+      }
+    } else if (option != "--format" || value != "json") {
+      return invalid_arguments();
     }
   }
-  const auto load = statwell::sample_load();
-  const auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
-      std::chrono::system_clock::now().time_since_epoch());
-  std::cout << "{\"schema_version\":1,\"captured_at_unix_ms\":" << timestamp.count()
-            << ",\"metrics\":{\"load\":{";
-  if (!load) {
-    std::cout << "\"status\":\"error\",\"error\":\"" << statwell::error_name(load.error().code)
-              << "\",\"native_code\":" << load.error().native_code << "}}}\n";
-    return 1;
+
+  const auto metric = selected.value_or(Metric::load);
+  if (interval && metric != Metric::cpu) {
+    return invalid_arguments();
   }
-  std::cout << std::fixed << std::setprecision(6)
-            << "\"status\":\"ok\",\"one_minute\":" << load->one_minute
-            << ",\"five_minutes\":" << load->five_minutes
-            << ",\"fifteen_minutes\":" << load->fifteen_minutes << "}}}\n";
-  return 0;
+  switch (metric) {
+  case Metric::load:
+    return write_sample("load", statwell::sample_load());
+  case Metric::cpu:
+    return write_sample(
+        "cpu", sample_cpu(std::chrono::milliseconds(interval.value_or(default_interval_ms))));
+  }
 }

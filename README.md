@@ -11,3 +11,5 @@ build/statwell sample --metric load --format json
 ```
 
 The version-1 sample includes a Unix-millisecond timestamp and the one-, five- and fifteen-minute load averages. Exit status 0 indicates a reading, 1 indicates a probe error and 2 indicates invalid arguments.
+
+Use `--metric cpu` to sample utilization over two readings. The interval defaults to 200 ms and can be set with `--interval-ms` from 50 through 5000. User, system and total utilization are percentages.
