@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+clang-format --dry-run --Werror include/statwell/*.hpp src/*.cpp
+clang-tidy -p build src/*.cpp
+ctest --test-dir build --output-on-failure

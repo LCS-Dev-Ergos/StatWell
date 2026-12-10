@@ -1,0 +1,25 @@
+cmake_minimum_required(VERSION 3.25)
+project(StatWell VERSION 0.1.0 LANGUAGES CXX)
+
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Darwin|Linux)$")
+  message(FATAL_ERROR "StatWell requires macOS or Linux")
+endif()
+
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+add_library(statwell_core STATIC src/load.cpp)
+add_library(StatWell::statwell_core ALIAS statwell_core)
+target_include_directories(statwell_core PUBLIC include)
+target_compile_features(statwell_core PUBLIC cxx_std_23)
+add_executable(statwell src/main.cpp)
+target_link_libraries(statwell PRIVATE StatWell::statwell_core)
+foreach(target statwell_core statwell)
+  target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endforeach()
+
+include(CTest)
+if(BUILD_TESTING)
+  find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME sample_load COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_load.py" "$<TARGET_FILE:statwell>")
+endif()
