@@ -17,3 +17,5 @@ Use `--metric cpu` to sample utilization over two readings. The interval default
 Use `--metric memory` to read physical memory capacity, used and available bytes, and pressure. An unavailable pressure reading is reported as `unknown`.
 
 Use `--metric disk` to read the capacity and available bytes of the filesystem containing `--disk-path PATH`. The default path is the home directory.
+
+Use `--metric battery` to read internal battery percentage, charging state and external power. Systems without an internal battery report `unsupported`.

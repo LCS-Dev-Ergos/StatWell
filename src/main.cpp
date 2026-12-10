@@ -1,3 +1,4 @@
+#include "statwell/battery.hpp"
 #include "statwell/cpu.hpp"
 #include "statwell/disk.hpp"
 #include "statwell/load.hpp"
@@ -21,11 +22,12 @@ constexpr int max_interval_ms = 5'000;
 constexpr int default_interval_ms = 200;
 
 constexpr std::string_view usage =
-    "Usage: statwell [sample] [--metric load|cpu|memory|disk] [--format json] [--interval-ms N]\n"
+    "Usage: statwell [sample] [--metric load|cpu|memory|disk|battery] [--format json] "
+    "[--interval-ms N]\n"
     "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
     "  --interval-ms N  CPU sampling interval, 50 to 5000 ms (default: 200).\n";
 
-enum class Metric : std::uint8_t { load, cpu, memory, disk };
+enum class Metric : std::uint8_t { load, cpu, memory, disk, battery };
 
 int invalid_arguments() {
   std::cerr << usage;
@@ -44,6 +46,9 @@ std::optional<Metric> metric_named(std::string_view name) noexcept {
   }
   if (name == "disk") {
     return Metric::disk;
+  }
+  if (name == "battery") {
+    return Metric::battery;
   }
   return std::nullopt;
 }
@@ -103,6 +108,12 @@ void write_fields(const statwell::MemorySample &memory) {
 void write_fields(const statwell::DiskSample &disk) {
   std::cout << ",\"total_bytes\":" << disk.total_bytes
             << ",\"available_bytes\":" << disk.available_bytes;
+}
+
+void write_fields(const statwell::BatterySample &battery) {
+  std::cout << ",\"percent\":" << static_cast<unsigned int>(battery.percent)
+            << ",\"charging\":" << std::boolalpha << battery.charging
+            << ",\"external_power\":" << battery.external_power;
 }
 
 template <class Sample>
@@ -174,6 +185,8 @@ int main(int argc, char **argv) try {
   case Metric::disk:
     return write_sample(
         "disk", statwell::sample_disk(std::string(disk_path.value_or(default_disk_path()))));
+  case Metric::battery:
+    return write_sample("battery", statwell::sample_battery());
   }
 } catch (const std::exception &) {
   std::cerr << "statwell: sampling failed\n";
