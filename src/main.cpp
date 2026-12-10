@@ -11,7 +11,7 @@
 
 namespace {
 constexpr std::string_view usage =
-    "Usage: statwell [sample] [--metric NAME]... [--format json] [--version]\n"
+    "Usage: statwell [sample] [--metric NAME]... [--format json|kv] [--version]\n"
     "  --metric NAME     cpu, memory, load, disk, battery, network\n"
     "                    Defaults to all except network. May be repeated.\n"
     "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
@@ -44,6 +44,7 @@ std::optional<std::chrono::milliseconds> parse_interval(std::string_view value) 
 int main(int argc, char **argv) try {
   statwell::SampleOptions options;
   bool explicit_metrics = false;
+  bool key_value = false;
   int index = 1;
   if (index < argc && std::string_view(argv[index]) == "sample") {
     ++index;
@@ -83,7 +84,9 @@ int main(int argc, char **argv) try {
       options.disk_path = value;
     } else if (option == "--interface") {
       options.interface_name = value;
-    } else if (option != "--format" || value != "json") {
+    } else if (option == "--format" && (value == "json" || value == "kv")) {
+      key_value = value == "kv";
+    } else {
       return invalid_arguments();
     }
   }
@@ -93,7 +96,11 @@ int main(int argc, char **argv) try {
     return invalid_arguments();
   }
   const auto batch = statwell::sample(options);
-  statwell::cli::write_json(std::cout, batch);
+  if (key_value) {
+    statwell::cli::write_kv(std::cout, batch);
+  } else {
+    statwell::cli::write_json(std::cout, batch);
+  }
   const bool any_success = std::ranges::any_of(
       batch.readings, [](const auto &reading) { return reading.value.has_value(); });
   return any_success ? 0 : 1;

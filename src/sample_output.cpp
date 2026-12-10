@@ -84,4 +84,14 @@ void write_json(std::ostream &out, const SampleBatch &batch) {
   }
   out << "}}" << '\n';
 }
+void write_kv(std::ostream &out, const SampleBatch &batch) {
+  out << std::fixed << std::setprecision(6) << std::boolalpha;
+  out << "schema.version=1\ncaptured_at_unix_ms=" << batch.captured_at_unix_ms << '\n';
+  for (const auto &reading : batch.readings) {
+    const auto name = metric_name(reading.metric);
+    reading_fields(reading.value, [&](std::string_view key, const auto &value) {
+      out << name << '.' << key << '=' << value << '\n';
+    });
+  }
+}
 } // namespace statwell::cli

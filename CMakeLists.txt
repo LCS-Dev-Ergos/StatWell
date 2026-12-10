@@ -44,6 +44,8 @@ if(BUILD_TESTING)
   target_compile_options(sample_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
   target_link_libraries(sample_test PRIVATE StatWell::statwell_core)
   add_test(NAME sample_contract COMMAND sample_test)
+  add_test(NAME sample_kv COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_kv.py" "$<TARGET_FILE:statwell>")
   add_test(NAME sample_selection COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_selection.py" "$<TARGET_FILE:statwell>")
   add_test(NAME sample_load COMMAND "${Python3_EXECUTABLE}"

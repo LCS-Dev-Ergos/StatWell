@@ -1,6 +1,6 @@
 # StatWell
 
-StatWell exposes system load averages through a C++23 library and a command-line tool on macOS and Linux.
+StatWell exposes native CPU, memory, load, filesystem, battery and network readings through a C++23 library and a command-line tool on macOS and Linux.
 
 ## Build and Verify
 
@@ -25,3 +25,5 @@ Use `--metric network --interface NAME` to read receive and transmit rates in by
 ## Selecting Metrics
 
 With no selection, the CLI reads CPU, memory, load, disk and battery. Repeat `--metric` to select a set. Network sampling requires an explicit interface. CPU and network share a single measurement interval. Each selected metric carries its own status. The command succeeds when any selected metric succeeds, returns 1 when all selected probes fail and returns 2 for invalid arguments.
+
+Use `--format kv` for line-oriented output. The first two lines are `schema.version=1` and `captured_at_unix_ms=N`, where N is the sample timestamp in Unix milliseconds. Selected metrics follow in CPU, memory, load, disk, battery and network order. Each group starts with `NAME.status=ok` or `NAME.status=error`, followed by its value fields on success or by `NAME.error` and `NAME.native_code` on failure.
