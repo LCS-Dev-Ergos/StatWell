@@ -1,5 +1,6 @@
 #include "statwell/cpu.hpp"
 #include "statwell/load.hpp"
+#include "statwell/memory.hpp"
 
 #include <charconv>
 #include <chrono>
@@ -16,10 +17,10 @@ constexpr int max_interval_ms = 5'000;
 constexpr int default_interval_ms = 200;
 
 constexpr std::string_view usage =
-    "Usage: statwell [sample] [--metric load|cpu] [--format json] [--interval-ms N]\n"
+    "Usage: statwell [sample] [--metric load|cpu|memory] [--format json] [--interval-ms N]\n"
     "  --interval-ms N  CPU sampling interval, 50 to 5000 ms (default: 200).\n";
 
-enum class Metric : std::uint8_t { load, cpu };
+enum class Metric : std::uint8_t { load, cpu, memory };
 
 int invalid_arguments() {
   std::cerr << usage;
@@ -32,6 +33,9 @@ std::optional<Metric> metric_named(std::string_view name) noexcept {
   }
   if (name == "cpu") {
     return Metric::cpu;
+  }
+  if (name == "memory") {
+    return Metric::memory;
   }
   return std::nullopt;
 }
@@ -75,6 +79,12 @@ void write_fields(const statwell::CpuSample &cpu) {
   std::cout << ",\"user_percent\":" << cpu.user_percent
             << ",\"system_percent\":" << cpu.system_percent
             << ",\"total_percent\":" << cpu.total_percent;
+}
+
+void write_fields(const statwell::MemorySample &memory) {
+  std::cout << ",\"total_bytes\":" << memory.total_bytes << ",\"used_bytes\":" << memory.used_bytes
+            << ",\"available_bytes\":" << memory.available_bytes << ",\"pressure\":\""
+            << statwell::pressure_name(memory.pressure) << '"';
 }
 
 template <class Sample>
@@ -138,5 +148,7 @@ int main(int argc, char **argv) {
   case Metric::cpu:
     return write_sample(
         "cpu", sample_cpu(std::chrono::milliseconds(interval.value_or(default_interval_ms))));
+  case Metric::memory:
+    return write_sample("memory", statwell::sample_memory());
   }
 }
