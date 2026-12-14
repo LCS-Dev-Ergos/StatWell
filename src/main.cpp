@@ -1,52 +1,22 @@
 #include "daemon.hpp"
-#include "sample_output.hpp"
+#include "sample_cli.hpp"
 #include "snapshot.hpp"
 #include "snapshot_store.hpp"
 #include "statwell/sample.hpp"
 
-#include <algorithm>
-#include <charconv>
-#include <chrono>
 #include <exception>
 #include <iostream>
 #include <optional>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace {
-constexpr std::string_view usage =
-    "Usage: statwell [sample] [--metric NAME]... [--format json|kv] [--version]\n"
-    "       statwell snapshot [--runtime-dir PATH] [--cached-only] [--disk-path PATH] [--interface "
-    "NAME]\n"
-    "       statwell daemon [--runtime-dir PATH] [--disk-path PATH] [--interface NAME]\n"
-    "  --cadence NAME=MS  Set a daemon or snapshot period (100 to 3600000 ms).\n"
-    "  --metric NAME     cpu, memory, load, disk, battery, network\n"
-    "                    Defaults to all except network. May be repeated.\n"
-    "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
-    "  --interface NAME  Interface to sample. Required to obtain network rates.\n"
-    "  --interval-ms N   CPU and network interval, 50 to 5000 ms (default: 200).\n";
-
 int invalid_arguments() {
   std::cerr << "statwell: invalid arguments (see --help)\n";
   return 2;
 }
 
-std::optional<std::chrono::milliseconds> parse_interval(std::string_view value) noexcept {
-  if (value.empty()) {
-    return std::nullopt;
-  }
-
-  int count = 0;
-  const auto *const begin = value.data();
-  const auto *const end = begin + value.size();
-  const auto [parsed, error] = std::from_chars(begin, end, count);
-  const std::chrono::milliseconds interval(count);
-  if (error != std::errc{} || parsed != end || interval < statwell::min_sample_interval ||
-      interval > statwell::max_sample_interval) {
-    return std::nullopt;
-  }
-  return interval;
-}
 int run_service(int argc, char **argv, bool daemon) {
   statwell::SampleOptions options;
   std::string runtime_directory;
@@ -56,7 +26,7 @@ int run_service(int argc, char **argv, bool daemon) {
   while (index < argc) {
     const std::string_view option = argv[index++];
     if (option == "--help" || option == "-h") {
-      std::cout << usage;
+      statwell::cli::write_usage(std::cout);
       return 0;
     }
     if (!daemon && option == "--cached-only") {
@@ -129,68 +99,11 @@ int main(int argc, char **argv) try {
     }
   }
 
-  statwell::SampleOptions options;
-  bool explicit_metrics = false;
-  bool key_value = false;
-  int index = 1;
-  if (index < argc && std::string_view(argv[index]) == "sample") {
-    ++index;
+  if (argc == 2 && (std::string_view(argv[1]) == "--help" || std::string_view(argv[1]) == "-h")) {
+    statwell::cli::write_usage(std::cout);
+    return 0;
   }
-  while (index < argc) {
-    const std::string_view option = argv[index++];
-    if (option == "--help" || option == "-h") {
-      std::cout << usage;
-      return 0;
-    }
-    if (option == "--version") {
-      std::cout << "statwell " STATWELL_VERSION "\n";
-      return 0;
-    }
-    if (index == argc) {
-      return invalid_arguments();
-    }
-
-    const std::string_view value = argv[index++];
-    if (option == "--metric") {
-      const auto metric = statwell::parse_metric(value);
-      if (!metric) {
-        return invalid_arguments();
-      }
-      if (!explicit_metrics) {
-        options.selected.fill(false);
-        explicit_metrics = true;
-      }
-      options.selected[statwell::metric_index(*metric)] = true;
-    } else if (option == "--interval-ms") {
-      const auto interval = parse_interval(value);
-      if (!interval) {
-        return invalid_arguments();
-      }
-      options.interval = *interval;
-    } else if (option == "--disk-path") {
-      options.disk_path = value;
-    } else if (option == "--interface") {
-      options.interface_name = value;
-    } else if (option == "--format" && (value == "json" || value == "kv")) {
-      key_value = value == "kv";
-    } else {
-      return invalid_arguments();
-    }
-  }
-
-  if (options.selected[statwell::metric_index(statwell::Metric::network)] &&
-      options.interface_name.empty()) {
-    return invalid_arguments();
-  }
-  const auto batch = statwell::sample(options);
-  if (key_value) {
-    statwell::cli::write_kv(std::cout, batch);
-  } else {
-    statwell::cli::write_json(std::cout, batch);
-  }
-  const bool any_success = std::ranges::any_of(
-      batch.readings, [](const auto &reading) { return reading.value.has_value(); });
-  return any_success ? 0 : 1;
+  return statwell::cli::run_sample_cli(argc, argv);
 } catch (const std::exception &) {
   std::cerr << "statwell: sampling failed\n";
   return 1;

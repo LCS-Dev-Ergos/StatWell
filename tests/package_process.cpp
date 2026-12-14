@@ -165,6 +165,9 @@ bool check_exec(const std::string &executable, const TemporaryDirectory &directo
                "a real exit 127 must remain distinct from an exec failure") &&
          check(signaled.status == ProcessStatus::signaled && signaled.native_code == SIGTERM,
                "signal exit must preserve the terminating signal") &&
+         check(run_package_process(executable, {}, 0, Clock::now() + 2s, {}, "=empty").status ==
+                   ProcessStatus::invalid_input,
+               "reject empty environment names") &&
          check(run_package_process("./not-absolute", {}, 10, Clock::now() + 2s).status ==
                    ProcessStatus::invalid_input,
                "relative executables must be rejected") &&

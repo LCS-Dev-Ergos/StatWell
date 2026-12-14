@@ -22,11 +22,19 @@ Use `--metric battery` to read internal battery percentage, charging state and e
 
 Use `--metric network --interface NAME` to read receive and transmit rates in bytes per second over the sampling interval.
 
+## Homebrew Updates
+
+Use `statwell sample --metric homebrew` to count outdated packages. Only explicit selection runs `brew outdated --json=v2`. Supply a trusted absolute path with `--homebrew-bin PATH` to override `/opt/homebrew/bin/brew`. The process inherits the working directory and environment except for `HOMEBREW_NO_AUTO_UPDATE=1`. This prevents a timed check from starting an automatic update. Counts reflect the available metadata, which may be stale. Set `--package-timeout-ms N` to limit collection to 100 through 60000 ms (default 10000 ms). Output is limited to 4 MiB. On SIGINT, SIGQUIT, SIGTERM or SIGHUP the CLI cancels the check and cleans up the process group before propagating the signal. Inherited ignored signals remain ignored.
+
+The timestamp `captured_at_unix_ms` marks batch completion after the package check. In a mixed sample, system readings precede that check and can be older by its duration.
+
+JSON and KV report `formulae`, `casks` and their sum `total`. Empty arrays give a successful zero count. A failed command or malformed response produces a metric error so other readings remain usable.
+
 ## Selecting Metrics
 
-With no selection, the CLI reads CPU, memory, load, disk and battery. Repeat `--metric` to select a set. Network sampling requires an explicit interface. CPU and network share a single measurement interval. Each selected metric carries its own status. The command succeeds when any selected metric succeeds, returns 1 when all selected probes fail and returns 2 for invalid arguments.
+With no selection, the CLI reads CPU, memory, load, disk and battery. Repeat `--metric` to select a set. Network sampling requires an explicit interface. CPU and network share a single measurement interval. Each selected metric carries its own status. The command succeeds when any selected metric succeeds, returns 1 when all selected probes fail or writing the sample fails and returns 2 for invalid arguments.
 
-Use `--format kv` for line-oriented output. The first two lines are `schema.version=1` and `captured_at_unix_ms=N`, where N is the sample timestamp in Unix milliseconds. Selected metrics follow in CPU, memory, load, disk, battery and network order. Each group starts with `NAME.status=ok` or `NAME.status=error`, followed by its value fields on success or by `NAME.error` and `NAME.native_code` on failure.
+Use `--format kv` for line-oriented output. The first two lines are `schema.version=1` and `captured_at_unix_ms=N`, where N is the sample timestamp in Unix milliseconds. Selected metrics follow in CPU, memory, load, disk, battery, network and Homebrew order. Each group starts with `NAME.status=ok` or `NAME.status=error`, followed by its value fields on success or by `NAME.error` and `NAME.native_code` on failure.
 
 ## One-Shot Snapshot
 

@@ -14,6 +14,7 @@ add_library(statwell_core STATIC
   src/load.cpp
   src/memory.cpp
   src/network.cpp
+  src/packages.cpp
   src/package_process.cpp
   src/sample.cpp)
 find_package(Threads REQUIRED)
@@ -25,13 +26,14 @@ if(APPLE)
   target_link_libraries(statwell_core PRIVATE "-framework CoreFoundation" "-framework IOKit")
 endif()
 include(cmake/Json.cmake)
+target_link_libraries(statwell_core PRIVATE "$<BUILD_INTERFACE:nlohmann_json::nlohmann_json>")
 add_library(statwell_protocol STATIC
   src/runtime_directory.cpp
   src/snapshot.cpp
   src/snapshot_decode.cpp
   src/snapshot_store.cpp)
 target_link_libraries(statwell_protocol PUBLIC StatWell::statwell_core PRIVATE nlohmann_json::nlohmann_json)
-add_executable(statwell src/main.cpp src/daemon.cpp src/sample_output.cpp)
+add_executable(statwell src/main.cpp src/sample_cli.cpp src/daemon.cpp src/sample_output.cpp)
 target_compile_definitions(statwell PRIVATE STATWELL_VERSION="${PROJECT_VERSION}")
 target_link_libraries(statwell PRIVATE statwell_protocol)
 foreach(target statwell_core statwell_protocol statwell)
@@ -49,6 +51,12 @@ if(BUILD_TESTING)
     add_test(NAME sample_${metric} COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_${metric}.py" "$<TARGET_FILE:statwell>")
   endforeach()
+  add_executable(packages_test tests/packages.cpp)
+  target_link_libraries(packages_test PRIVATE StatWell::statwell_core)
+  target_compile_options(packages_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  add_test(NAME homebrew_provider COMMAND packages_test homebrew)
+  add_test(NAME sample_packages COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_packages.py" "$<TARGET_FILE:statwell>")
   add_executable(package_process_test tests/package_process.cpp)
   target_include_directories(package_process_test PRIVATE src)
   target_link_libraries(package_process_test PRIVATE StatWell::statwell_core)

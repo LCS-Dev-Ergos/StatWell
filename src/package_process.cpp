@@ -9,6 +9,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <stdexcept>
+#include <string_view>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <vector>
@@ -216,15 +217,16 @@ struct SpawnOptions {
   bool attributes_ready{false};
 };
 
-int launch(const char *executable, char *const *argv, FileDescriptor &output_read,
-           FileDescriptor &output_write, FileDescriptor &, ChildProcess &child) noexcept {
+int launch(const char *executable, char *const *argv, char *const *environment,
+           FileDescriptor &output_read, FileDescriptor &output_write, FileDescriptor &,
+           ChildProcess &child) noexcept {
   SpawnOptions options;
   if (const int code = options.configure(output_read.get(), output_write.get()); code != 0) {
     return code;
   }
   pid_t pid = -1;
   const int code =
-      posix_spawn(&pid, executable, &options.actions, &options.attributes, argv, *_NSGetEnviron());
+      posix_spawn(&pid, executable, &options.actions, &options.attributes, argv, environment);
   if (code == 0) {
     child.track(pid, true);
   }
@@ -342,7 +344,7 @@ int close_inherited() noexcept {
   child_failed(child_error_fd, errno);
 }
 
-int launch(const char *executable, char *const *argv, FileDescriptor &,
+int launch(const char *executable, char *const *argv, char *const *environment, FileDescriptor &,
            FileDescriptor &output_write, FileDescriptor &error_read, ChildProcess &child) noexcept {
   FileDescriptor error_write;
   if (const int code = make_pipe(error_read, error_write); code != 0) {
@@ -359,7 +361,6 @@ int launch(const char *executable, char *const *argv, FileDescriptor &,
 
   const int output_fd = output_write.get();
   const int error_fd = error_write.get();
-  auto *const environment = environ;
   const auto pid = fork();
   if (pid == 0) {
     exec_child(executable, argv, environment, output_fd, error_fd);
@@ -484,7 +485,13 @@ bool contains_nul(const std::string &text) noexcept { return text.find('\0') != 
 
 ProcessResult run_package_process(const std::string &executable,
                                   std::span<const std::string> arguments, std::size_t max_output,
-                                  Clock::time_point deadline, const std::stop_token &stop) try {
+                                  Clock::time_point deadline, const std::stop_token &stop,
+                                  const std::string &assignment) try {
+  const auto separator = assignment.find('=');
+  if (!assignment.empty() &&
+      (separator == std::string::npos || separator == 0 || contains_nul(assignment))) {
+    return failure(ProcessStatus::invalid_input);
+  }
   if (!executable.starts_with('/') || contains_nul(executable) ||
       std::ranges::any_of(arguments, contains_nul)) {
     return failure(ProcessStatus::invalid_input);
@@ -512,6 +519,24 @@ ProcessResult run_package_process(const std::string &executable,
   }
   argv.push_back(nullptr);
 
+#if defined(__APPLE__)
+  auto *environment = *_NSGetEnviron();
+#else
+  auto *environment = environ;
+#endif
+  std::vector<char *> child_environment;
+  if (!assignment.empty()) {
+    const std::string_view prefix(assignment.data(), separator + 1);
+    for (auto entry = environment; entry && *entry; ++entry) {
+      if (!std::string_view(*entry).starts_with(prefix)) {
+        child_environment.push_back(*entry);
+      }
+    }
+    child_environment.push_back(const_cast<char *>(assignment.c_str()));
+    child_environment.push_back(nullptr);
+    environment = child_environment.data();
+  }
+
   FileDescriptor output_read;
   FileDescriptor output_write;
   FileDescriptor error_read;
@@ -527,8 +552,8 @@ ProcessResult run_package_process(const std::string &executable,
   }
 
   ChildProcess child;
-  if (const int code =
-          launch(executable.c_str(), argv.data(), output_read, output_write, error_read, child);
+  if (const int code = launch(executable.c_str(), argv.data(), environment, output_read,
+                              output_write, error_read, child);
       code != 0) {
     return failure(ProcessStatus::spawn_failed, code);
   }
