@@ -28,7 +28,7 @@ add_library(statwell_protocol STATIC
   src/snapshot_decode.cpp
   src/snapshot_store.cpp)
 target_link_libraries(statwell_protocol PUBLIC StatWell::statwell_core PRIVATE nlohmann_json::nlohmann_json)
-add_executable(statwell src/main.cpp src/sample_output.cpp)
+add_executable(statwell src/main.cpp src/daemon.cpp src/sample_output.cpp)
 target_compile_definitions(statwell PRIVATE STATWELL_VERSION="${PROJECT_VERSION}")
 target_link_libraries(statwell PRIVATE statwell_protocol)
 foreach(target statwell_core statwell_protocol statwell)
@@ -53,6 +53,8 @@ if(BUILD_TESTING)
     target_compile_options(${contract}_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
     add_test(NAME ${contract} COMMAND ${contract}_test)
   endforeach()
+  add_test(NAME daemon_cli COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/daemon_cli.py" "$<TARGET_FILE:statwell>")
   add_test(NAME cached_snapshot_cli COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/cached_snapshot_cli.py" "$<TARGET_FILE:statwell>")
   add_executable(snapshot_test tests/oneshot_snapshot.cpp)

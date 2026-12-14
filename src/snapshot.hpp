@@ -15,6 +15,9 @@ struct SnapshotMetric {
   bool refreshing{};
   std::optional<ProbeError> error;
   std::optional<MetricValue> value;
+
+  /// Record the latest attempt, preserving the last good value and its time on failure.
+  void record_attempt(SampleAttempt latest, const Result<MetricValue> &result);
 };
 
 struct Snapshot {

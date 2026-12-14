@@ -41,3 +41,13 @@ The freshness limit (`max_age_ms`) is 6000 for CPU and network, 15000 for memory
 Use `statwell snapshot --cached-only` to read the current publisher's snapshot. Both modes return an active, validated version-1 document byte for byte. The publisher selects its disk and interface. The reader's `--disk-path` and `--interface` options apply only to direct sampling.
 
 When no publication is active, cached-only mode exits with status 1 and empty stdout and stderr. The default mode samples directly. An unsafe runtime path or invalid active cache causes both modes to exit with status 3, empty stdout and a cache diagnostic on stderr. Use `--runtime-dir PATH` to select an isolated owner-only directory. A new publisher creates its directory with mode 0700 and removes temporary entries left by interrupted publications after acquiring ownership.
+
+## Shared Daemon
+
+Run `statwell daemon` in the foreground to serve multiple snapshot readers. Use the same `--runtime-dir PATH` for the daemon and its readers. Only one publisher can own a directory. Set `--disk-path PATH` and `--interface NAME` on the daemon to select the filesystem and network interface.
+
+The daemon samples all metrics at startup. After each attempt it waits 2 seconds for CPU and network, 5 for memory and load, 30 for battery and 60 for disk before polling that metric again. Each publication advances the sequence within one daemon instance. A failed attempt records its error and retains the last successful value and timestamp, if any.
+
+CPU and configured network rates initially report `unavailable` while the first readings establish their baselines. An active lease can outlast a stalled probe or a suspended daemon. Check that a value exists and compare its age (current Unix milliseconds minus `value_at_unix_ms`) with `max_age_ms` before using it. The status describes the last attempt.
+
+SIGINT and SIGTERM remove the published snapshot on orderly shutdown and return status 0. Readers ignore the inactive cache after an abrupt exit. Startup or publication failure returns 1 with a diagnostic. Invalid arguments return 2.

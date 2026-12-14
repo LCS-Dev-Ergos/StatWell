@@ -1,5 +1,6 @@
 #include "snapshot.hpp"
 
+#include "cadence.hpp"
 #include "metric_fields.hpp"
 
 #include <atomic>
@@ -12,9 +13,6 @@
 
 namespace statwell {
 namespace {
-constexpr std::array<std::int64_t, metric_count> default_max_ages_ms{6'000,   15'000, 15'000,
-                                                                     180'000, 90'000, 6'000};
-
 void write_metric(std::ostream &out, const SnapshotMetric &metric) {
   out << R"({"sequence":)" << metric.attempt.sequence << R"(,"sampled_at_unix_ms":)"
       << metric.attempt.sampled_at_unix_ms << R"(,"value_at_unix_ms":)" << metric.value_at_unix_ms
@@ -49,22 +47,27 @@ std::string snapshot_instance_id() {
   return std::move(out).str();
 }
 
+void SnapshotMetric::record_attempt(SampleAttempt latest, const Result<MetricValue> &result) {
+  attempt = latest;
+  if (result) {
+    value = *result;
+    value_at_unix_ms = latest.sampled_at_unix_ms;
+    error.reset();
+  } else {
+    error = result.error();
+  }
+}
+
 Snapshot make_oneshot_snapshot(const SampleBatch &batch) {
   Snapshot snapshot{.instance_id = snapshot_instance_id(),
                     .sequence = 1,
                     .captured_at_unix_ms = batch.captured_at_unix_ms};
   for (std::size_t index = 0; index < metric_count; ++index) {
-    snapshot.metrics[index].max_age_ms = default_max_ages_ms[index];
+    snapshot.metrics[index].max_age_ms = max_age_ms(default_cadences[index]);
   }
   for (const auto &reading : batch.readings) {
     auto &metric = snapshot.metrics.at(metric_index(reading.metric));
-    metric.attempt = reading.attempt;
-    if (reading.value) {
-      metric.value = *reading.value;
-      metric.value_at_unix_ms = reading.attempt.sampled_at_unix_ms;
-    } else {
-      metric.error = reading.value.error();
-    }
+    metric.record_attempt(reading.attempt, reading.value);
   }
   return snapshot;
 }

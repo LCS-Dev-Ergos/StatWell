@@ -52,8 +52,8 @@ void check_schema() {
 void check_retained_value() {
   auto snapshot = statwell::make_oneshot_snapshot(fixture_batch());
   auto &cpu = snapshot.metrics[statwell::metric_index(statwell::Metric::cpu)];
-  cpu.attempt = {3, 205, 9};
-  cpu.error = statwell::ProbeError{statwell::ErrorCode::unavailable};
+  cpu.record_attempt({3, 205, 9},
+                     std::unexpected(statwell::ProbeError{statwell::ErrorCode::unavailable}));
   snapshot.sequence = 2;
   snapshot.captured_at_unix_ms = 207;
 
@@ -61,6 +61,8 @@ void check_retained_value() {
   constexpr std::string_view cpu_entry =
       R"("cpu":{"sequence":3,"sampled_at_unix_ms":205,"value_at_unix_ms":195,"max_age_ms":6000,"sample_duration_us":9,"status":"error","refreshing":false,"error":"unavailable","native_code":0,"value":{"user_percent":10.500000,"system_percent":5.000000,"total_percent":15.500000}})";
   expect(rendered.contains(cpu_entry), "Later errors can retain the previous successful value");
+  cpu.record_attempt({4, 215, 8}, statwell::MetricValue{statwell::CpuSample{1, 2, 3}});
+  expect(!cpu.error && cpu.value_at_unix_ms == 215, "A fresh reading clears the previous error");
 }
 } // namespace
 

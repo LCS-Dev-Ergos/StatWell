@@ -1,3 +1,4 @@
+#include "daemon.hpp"
 #include "sample_output.hpp"
 #include "snapshot.hpp"
 #include "snapshot_store.hpp"
@@ -17,6 +18,7 @@ constexpr std::string_view usage =
     "Usage: statwell [sample] [--metric NAME]... [--format json|kv] [--version]\n"
     "       statwell snapshot [--runtime-dir PATH] [--cached-only] [--disk-path PATH] [--interface "
     "NAME]\n"
+    "       statwell daemon [--runtime-dir PATH] [--disk-path PATH] [--interface NAME]\n"
     "  --metric NAME     cpu, memory, load, disk, battery, network\n"
     "                    Defaults to all except network. May be repeated.\n"
     "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
@@ -44,7 +46,7 @@ std::optional<std::chrono::milliseconds> parse_interval(std::string_view value) 
   }
   return interval;
 }
-int run_snapshot(int argc, char **argv) {
+int run_service(int argc, char **argv, bool daemon) {
   statwell::SampleOptions options;
   std::string runtime_directory;
   bool cached_only = false;
@@ -55,7 +57,7 @@ int run_snapshot(int argc, char **argv) {
       std::cout << usage;
       return 0;
     }
-    if (option == "--cached-only") {
+    if (!daemon && option == "--cached-only") {
       cached_only = true;
       continue;
     }
@@ -75,6 +77,16 @@ int run_snapshot(int argc, char **argv) {
       options.interface_name = value;
     } else {
       return invalid_arguments();
+    }
+  }
+
+  if (daemon) {
+    try {
+      statwell::run_daemon({.probes = options, .runtime_directory = runtime_directory});
+      return 0;
+    } catch (const std::exception &error) {
+      std::cerr << "statwell: daemon failed: " << error.what() << '\n';
+      return 1;
     }
   }
 
@@ -103,8 +115,11 @@ int run_snapshot(int argc, char **argv) {
 } // namespace
 
 int main(int argc, char **argv) try {
-  if (argc > 1 && std::string_view(argv[1]) == "snapshot") {
-    return run_snapshot(argc, argv);
+  if (argc > 1) {
+    const std::string_view command = argv[1];
+    if (command == "daemon" || command == "snapshot") {
+      return run_service(argc, argv, command == "daemon");
+    }
   }
 
   statwell::SampleOptions options;
