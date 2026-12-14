@@ -14,7 +14,10 @@ add_library(statwell_core STATIC
   src/load.cpp
   src/memory.cpp
   src/network.cpp
+  src/package_process.cpp
   src/sample.cpp)
+find_package(Threads REQUIRED)
+target_link_libraries(statwell_core PRIVATE Threads::Threads)
 add_library(StatWell::statwell_core ALIAS statwell_core)
 target_include_directories(statwell_core PUBLIC include)
 target_compile_features(statwell_core PUBLIC cxx_std_23)
@@ -46,6 +49,12 @@ if(BUILD_TESTING)
     add_test(NAME sample_${metric} COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_${metric}.py" "$<TARGET_FILE:statwell>")
   endforeach()
+  add_executable(package_process_test tests/package_process.cpp)
+  target_include_directories(package_process_test PRIVATE src)
+  target_link_libraries(package_process_test PRIVATE StatWell::statwell_core)
+  target_compile_options(package_process_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  add_test(NAME package_process COMMAND package_process_test)
+  set_tests_properties(package_process PROPERTIES TIMEOUT 30)
   foreach(contract snapshot_decode snapshot_store)
     add_executable(${contract}_test tests/${contract}.cpp)
     target_include_directories(${contract}_test PRIVATE src)
