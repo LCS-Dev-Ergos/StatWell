@@ -4,7 +4,7 @@ StatWell exposes native CPU, memory, load, filesystem, battery and network readi
 
 ## Build and Verify
 
-Use CMake 3.25 or newer, Ninja, a compiler and standard library with C++23 `std::expected`, Python 3.9 or newer, clang-format and clang-tidy. Run `./scripts/check` from the checkout root to build, lint and run the native CLI contract.
+Use CMake 3.25 or newer, Ninja, a compiler and standard library with C++23 `std::expected`, Python 3.9 or newer, clang-tidy and the clang-format version declared in `tools/clang-format.version`. Run `./scripts/check` from the checkout root to build, lint and run the native CLI contract.
 
 ```sh
 build/statwell sample --metric load --format json

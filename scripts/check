@@ -1,5 +1,10 @@
 #!/bin/sh
 set -eu
+format_version=$(cat tools/clang-format.version)
+case "$(clang-format --version)" in
+  *"version $format_version") ;;
+  *) echo "Use clang-format $format_version to check this checkout." >&2; exit 1 ;;
+esac
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 clang-format --dry-run --Werror include/statwell/*.hpp src/*.hpp src/*.cpp tests/*.cpp
