@@ -123,6 +123,7 @@ void write_usage(std::ostream &out) {
          "       statwell daemon [--provider NAME]... [--cadence NAME=MS]... [--runtime-dir PATH] "
          "[--disk-path PATH] "
          "[--interface NAME]\n"
+         "       statwell watch --metric NAME --event NAME [--runtime-dir PATH]\n"
          "       statwell refresh --provider NAME [--runtime-dir PATH]\n"
          "  --provider NAME            Select homebrew or pacman for daemon, snapshot or refresh.\n"
          "  --cadence NAME=MS          Set a daemon or snapshot period (100 to 3600000 ms).\n"

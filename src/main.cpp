@@ -3,6 +3,7 @@
 #include "sample_cli.hpp"
 #include "snapshot_store.hpp"
 #include "statwell/sample.hpp"
+#include "watch.hpp"
 
 #include <array>
 #include <chrono>
@@ -175,6 +176,9 @@ int run_refresh(int argc, char **argv) {
 int main(int argc, char **argv) try {
   if (argc > 1) {
     const std::string_view command = argv[1];
+    if (command == "watch") {
+      return statwell::cli::run_watch_command(argc, argv);
+    }
     if (command == "refresh") {
       return run_refresh(argc, argv);
     }

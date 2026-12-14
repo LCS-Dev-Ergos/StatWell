@@ -86,6 +86,16 @@ Exit status 0 with empty stdout means the request was queued or coalesced with a
 
 The daemon reserves `refresh.<provider>.<instance>` in the runtime directory. At startup, the exclusive owner removes abandoned empty request files with generated instance names. Keep unrelated files outside this directory.
 
+## SketchyBar Watch
+
+On macOS, run `statwell watch --metric cpu --event statwell_cpu` in the foreground to register and trigger an event on SketchyBar. Subscribe a bar item with `sketchybar --subscribe ITEM statwell_cpu` after registration. Set `BAR_NAME` to select a service other than `sketchybar`. Event and bar names accept 1 to 64 ASCII letters, digits, underscores, dots or hyphens and cannot start with `--`.
+
+Select one system metric or an enabled package provider. Use the same `--runtime-dir PATH` as the daemon for an isolated instance. Watch reads the live cache without starting a daemon or sampling directly. It waits for missing metrics, unreadable snapshots or an unavailable bar to recover. Invalid arguments and unsupported platforms return 2. Use `--help` for the command syntax.
+
+Each trigger carries `instance_id`, `captured_at_unix_ms`, the metric's `sequence`, `status`, `sampled_at_unix_ms`, `value_at_unix_ms`, `max_age_ms` and `refreshing`. Value fields such as `total_percent` use the sample field names. Check `error` and `native_code` on failure, since the last successful value can still be present.
+
+Watch sends changes in instance, metric sequence, refresh state or freshness. It allows one extra second for consumers using whole-second clocks before triggering on expiry. Compare the value timestamp with the current time and age limit in the subscriber. The status describes the attempt. When the daemon stops, watch waits silently for a new publication after reporting the outage. No expiry trigger follows shutdown, so subscribers that need to clear stale values must also check age on a timer. Registration repeats every 30 seconds to replay the current value for late subscribers. Failed sends retry with delays from 1 to 30 seconds. Delivery is best effort.
+
 ## Artwork
 
 The [vector artwork](assets/brand/statwell.svg) contains the original mark and a wordmark drawn with paths. The macOS icon uses only the mark. Its 16 and 32 pixel standard representations use planar ARGB for native decoding. The remaining standard and high-resolution representations use PNG.
