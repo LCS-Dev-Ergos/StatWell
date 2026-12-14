@@ -1,5 +1,6 @@
 #include "sample_output.hpp"
 #include "snapshot.hpp"
+#include "snapshot_store.hpp"
 #include "statwell/sample.hpp"
 
 #include <algorithm>
@@ -8,12 +9,14 @@
 #include <exception>
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <string_view>
 
 namespace {
 constexpr std::string_view usage =
     "Usage: statwell [sample] [--metric NAME]... [--format json|kv] [--version]\n"
-    "       statwell snapshot [--disk-path PATH] [--interface NAME]\n"
+    "       statwell snapshot [--runtime-dir PATH] [--cached-only] [--disk-path PATH] [--interface "
+    "NAME]\n"
     "  --metric NAME     cpu, memory, load, disk, battery, network\n"
     "                    Defaults to all except network. May be repeated.\n"
     "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
@@ -43,6 +46,8 @@ std::optional<std::chrono::milliseconds> parse_interval(std::string_view value) 
 }
 int run_snapshot(int argc, char **argv) {
   statwell::SampleOptions options;
+  std::string runtime_directory;
+  bool cached_only = false;
   int index = 2;
   while (index < argc) {
     const std::string_view option = argv[index++];
@@ -50,12 +55,21 @@ int run_snapshot(int argc, char **argv) {
       std::cout << usage;
       return 0;
     }
+    if (option == "--cached-only") {
+      cached_only = true;
+      continue;
+    }
     if (index == argc) {
       return invalid_arguments();
     }
 
     const std::string_view value = argv[index++];
-    if (option == "--disk-path") {
+    if (option == "--runtime-dir") {
+      if (value.empty()) {
+        return invalid_arguments();
+      }
+      runtime_directory = value;
+    } else if (option == "--disk-path") {
       options.disk_path = value;
     } else if (option == "--interface") {
       options.interface_name = value;
@@ -64,9 +78,22 @@ int run_snapshot(int argc, char **argv) {
     }
   }
 
-  options.selected.fill(true);
-  std::cout << statwell::render_snapshot(
-      statwell::make_oneshot_snapshot(statwell::sample(options)));
+  std::optional<statwell::CachedSnapshot> cached;
+  try {
+    cached = statwell::read_cached_snapshot(runtime_directory);
+  } catch (const std::runtime_error &error) {
+    std::cerr << "statwell: cannot read snapshot cache: " << error.what() << '\n';
+    return 3;
+  }
+  if (cached) {
+    std::cout << cached->content;
+  } else if (cached_only) {
+    return 1;
+  } else {
+    options.selected.fill(true);
+    std::cout << statwell::render_snapshot(
+        statwell::make_oneshot_snapshot(statwell::sample(options)));
+  }
   if (!std::cout.flush()) {
     std::cerr << "statwell: cannot write snapshot\n";
     return 1;

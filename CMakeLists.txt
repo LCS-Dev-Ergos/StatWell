@@ -22,7 +22,11 @@ if(APPLE)
   target_link_libraries(statwell_core PRIVATE "-framework CoreFoundation" "-framework IOKit")
 endif()
 include(cmake/Json.cmake)
-add_library(statwell_protocol STATIC src/snapshot.cpp src/snapshot_decode.cpp)
+add_library(statwell_protocol STATIC
+  src/runtime_directory.cpp
+  src/snapshot.cpp
+  src/snapshot_decode.cpp
+  src/snapshot_store.cpp)
 target_link_libraries(statwell_protocol PUBLIC StatWell::statwell_core PRIVATE nlohmann_json::nlohmann_json)
 add_executable(statwell src/main.cpp src/sample_output.cpp)
 target_compile_definitions(statwell PRIVATE STATWELL_VERSION="${PROJECT_VERSION}")
@@ -42,11 +46,15 @@ if(BUILD_TESTING)
     add_test(NAME sample_${metric} COMMAND "${Python3_EXECUTABLE}"
       "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_${metric}.py" "$<TARGET_FILE:statwell>")
   endforeach()
-  add_executable(snapshot_decode_test tests/snapshot_decode.cpp)
-  target_include_directories(snapshot_decode_test PRIVATE src)
-  target_link_libraries(snapshot_decode_test PRIVATE statwell_protocol)
-  target_compile_options(snapshot_decode_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
-  add_test(NAME snapshot_decode COMMAND snapshot_decode_test)
+  foreach(contract snapshot_decode snapshot_store)
+    add_executable(${contract}_test tests/${contract}.cpp)
+    target_include_directories(${contract}_test PRIVATE src)
+    target_link_libraries(${contract}_test PRIVATE statwell_protocol)
+    target_compile_options(${contract}_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME ${contract} COMMAND ${contract}_test)
+  endforeach()
+  add_test(NAME cached_snapshot_cli COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cached_snapshot_cli.py" "$<TARGET_FILE:statwell>")
   add_executable(snapshot_test tests/oneshot_snapshot.cpp)
   target_include_directories(snapshot_test PRIVATE src)
   target_link_libraries(snapshot_test PRIVATE statwell_protocol)

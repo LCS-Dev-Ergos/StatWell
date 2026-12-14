@@ -30,8 +30,14 @@ Use `--format kv` for line-oriented output. The first two lines are `schema.vers
 
 ## One-Shot Snapshot
 
-`statwell snapshot` emits a version-1 snapshot for all six system metrics. Use `--disk-path PATH` to select the filesystem and `--interface NAME` to supply the interface for network readings. Without an interface the network record carries an `invalid_input` error. Each invocation has a fresh instance identifier and publication sequence 1.
+`statwell snapshot` emits a version-1 snapshot for all six system metrics. Use `--disk-path PATH` to select the filesystem and `--interface NAME` to supply the interface for network readings. Without an interface the network record carries an `invalid_input` error. Each one-shot invocation has a fresh instance identifier and publication sequence 1.
 
 Each metric has its own attempt counter (`sequence`), completion time (`sampled_at_unix_ms`) and duration of the latest attempt (`sample_duration_us`). The duration excludes the wait between counter reads. A successful attempt sets `status` to `ok` and supplies a nested `value` and its timestamp (`value_at_unix_ms`). A failed one-shot reading sets `status` to `error`, supplies `error` and `native_code`, and leaves the value timestamp at zero.
 
 The freshness limit (`max_age_ms`) is 6000 for CPU and network, 15000 for memory and load, 90000 for battery and 180000 for disk. One-shot records always set `refreshing` to false. Writing the complete snapshot succeeds with status 0 even when individual probes fail. A stream write error returns status 1. Invalid arguments exit with status 2 and empty standard output.
+
+## Cached Snapshots
+
+Use `statwell snapshot --cached-only` to read the current publisher's snapshot. Both modes return an active, validated version-1 document byte for byte. The publisher selects its disk and interface. The reader's `--disk-path` and `--interface` options apply only to direct sampling.
+
+When no publication is active, cached-only mode exits with status 1 and empty stdout and stderr. The default mode samples directly. An unsafe runtime path or invalid active cache causes both modes to exit with status 3, empty stdout and a cache diagnostic on stderr. Use `--runtime-dir PATH` to select an isolated owner-only directory. A new publisher creates its directory with mode 0700 and removes temporary entries left by interrupted publications after acquiring ownership.

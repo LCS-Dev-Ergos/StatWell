@@ -3,6 +3,7 @@ import math
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 
@@ -30,9 +31,11 @@ METADATA = {
 
 class SnapshotCli(unittest.TestCase):
     def invoke(self, *args):
-        return subprocess.run(
-            [BINARY, "snapshot", *args], capture_output=True, text=True, timeout=5
-        )
+        with tempfile.TemporaryDirectory() as parent:
+            return subprocess.run(
+                [BINARY, "snapshot", "--runtime-dir", f"{parent}/runtime", *args],
+                capture_output=True, text=True, timeout=5
+            )
 
     def snapshot(self, *args):
         start = time.time_ns() // 1_000_000
@@ -120,9 +123,9 @@ class SnapshotCli(unittest.TestCase):
         self.assertTrue(all(math.isfinite(value) and value >= 0 for value in values.values()))
 
     def test_output_failure(self):
-        with open(os.devnull, "rb") as read_only:
+        with tempfile.TemporaryDirectory() as parent, open(os.devnull, "rb") as read_only:
             result = subprocess.run(
-                [BINARY, "snapshot"], stdout=read_only, stderr=subprocess.PIPE, timeout=5
+                [BINARY, "snapshot", "--runtime-dir", f"{parent}/runtime"], stdout=read_only, stderr=subprocess.PIPE, timeout=5
             )
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"cannot write snapshot", result.stderr)
