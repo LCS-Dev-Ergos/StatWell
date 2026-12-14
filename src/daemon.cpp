@@ -93,11 +93,11 @@ void run_daemon(const DaemonOptions &options) {
         auto result = probes.read(static_cast<Metric>(index));
         const auto finished = Clock::now();
         auto &record = snapshot.metrics[index];
-        record.max_age_ms = max_age_ms(default_cadences[index]);
+        record.max_age_ms = max_age_ms(options.cadences[index]);
         const auto duration =
             std::chrono::duration_cast<std::chrono::microseconds>(finished - start);
         record.record_attempt({record.attempt.sequence + 1, unix_ms(), duration.count()}, result);
-        next[index] = finished + default_cadences[index];
+        next[index] = finished + options.cadences[index];
         changed = true;
       }
     }

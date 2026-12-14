@@ -30,14 +30,14 @@ class DaemonLifecycle(unittest.TestCase):
         return subprocess.run([BINARY, "snapshot", "--runtime-dir", self.runtime, *args],
                               capture_output=True, timeout=3)
 
-    def await_sample(self, owner, previous=0):
+    def await_sample(self, owner, previous=0, metric="cpu"):
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
             self.assertIsNone(owner.poll())
             result = self.read("--cached-only")
             if result.returncode == 0:
                 value = json.loads(result.stdout)
-                if value["sequence"] > previous:
+                if value["metrics"][metric]["sequence"] > previous:
                     return value
             time.sleep(0.03)
         self.fail("No publication within deadline")
@@ -49,6 +49,26 @@ class DaemonLifecycle(unittest.TestCase):
         )
         self.assertEqual((result.returncode, result.stdout), (2, b""))
         self.assertFalse(Path(self.runtime).exists())
+
+    def test_failed_disk_refresh(self):
+        disk = Path(self.runtime).parent / "disk"
+        disk.mkdir()
+        owner = self.start("--disk-path", str(disk), "--cadence", "disk=100")
+        initial = self.await_sample(owner)["metrics"]["disk"]
+        self.assertEqual(initial["status"], "ok")
+        disk.rmdir()
+        # A read already in flight can complete successfully after removal.
+        later = self.await_sample(owner, initial["sequence"], "disk")["metrics"]["disk"]
+        if later["status"] == "ok":
+            initial = later
+            later = self.await_sample(owner, initial["sequence"], "disk")["metrics"]["disk"]
+        self.assertEqual(later["status"], "error")
+        self.assertIn("value", later)
+        self.assertGreaterEqual(later["value_at_unix_ms"], initial["value_at_unix_ms"])
+        self.assertLess(later["value_at_unix_ms"], later["sampled_at_unix_ms"])
+        failed = self.await_sample(owner, later["sequence"], "disk")["metrics"]["disk"]
+        self.assertEqual(failed["value"], later["value"])
+        self.assertEqual(failed["value_at_unix_ms"], later["value_at_unix_ms"])
 
     def test_interrupt(self):
         owner = self.start()
@@ -63,9 +83,9 @@ class DaemonLifecycle(unittest.TestCase):
         other = self.start()
         self.assertEqual(other.wait(timeout=3), 1)
         self.assertIn(b"daemon failed", other.stderr.read())
-        following = self.await_sample(owner, first["sequence"])
+        following = self.await_sample(owner, first["metrics"]["cpu"]["sequence"])
         if following["metrics"]["network"]["sequence"] < 2:
-            following = self.await_sample(owner, following["sequence"])
+            following = self.await_sample(owner, 1, "network")
         self.assertEqual(following["metrics"]["network"]["status"], "ok")
         self.assertEqual(first["instance_id"], following["instance_id"])
         self.assertGreater(following["metrics"]["cpu"]["sequence"], first["metrics"]["cpu"]["sequence"])

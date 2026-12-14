@@ -19,6 +19,7 @@ constexpr std::string_view usage =
     "       statwell snapshot [--runtime-dir PATH] [--cached-only] [--disk-path PATH] [--interface "
     "NAME]\n"
     "       statwell daemon [--runtime-dir PATH] [--disk-path PATH] [--interface NAME]\n"
+    "  --cadence NAME=MS  Set a daemon or snapshot period (100 to 3600000 ms).\n"
     "  --metric NAME     cpu, memory, load, disk, battery, network\n"
     "                    Defaults to all except network. May be repeated.\n"
     "  --disk-path PATH  Filesystem to measure (default: home directory).\n"
@@ -49,6 +50,7 @@ std::optional<std::chrono::milliseconds> parse_interval(std::string_view value) 
 int run_service(int argc, char **argv, bool daemon) {
   statwell::SampleOptions options;
   std::string runtime_directory;
+  auto cadences = statwell::default_cadences;
   bool cached_only = false;
   int index = 2;
   while (index < argc) {
@@ -66,7 +68,11 @@ int run_service(int argc, char **argv, bool daemon) {
     }
 
     const std::string_view value = argv[index++];
-    if (option == "--runtime-dir") {
+    if (option == "--cadence") {
+      if (!statwell::configure_cadence(value, cadences)) {
+        return invalid_arguments();
+      }
+    } else if (option == "--runtime-dir") {
       if (value.empty()) {
         return invalid_arguments();
       }
@@ -82,7 +88,8 @@ int run_service(int argc, char **argv, bool daemon) {
 
   if (daemon) {
     try {
-      statwell::run_daemon({.probes = options, .runtime_directory = runtime_directory});
+      statwell::run_daemon(
+          {.probes = options, .runtime_directory = runtime_directory, .cadences = cadences});
       return 0;
     } catch (const std::exception &error) {
       std::cerr << "statwell: daemon failed: " << error.what() << '\n';
@@ -104,7 +111,7 @@ int run_service(int argc, char **argv, bool daemon) {
   } else {
     options.selected.fill(true);
     std::cout << statwell::render_snapshot(
-        statwell::make_oneshot_snapshot(statwell::sample(options)));
+        statwell::make_oneshot_snapshot(statwell::sample(options), cadences));
   }
   if (!std::cout.flush()) {
     std::cerr << "statwell: cannot write snapshot\n";

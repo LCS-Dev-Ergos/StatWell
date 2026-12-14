@@ -2,6 +2,8 @@
 
 #include "statwell/sample.hpp"
 
+#include <charconv>
+
 namespace statwell {
 using Cadences = std::array<std::chrono::milliseconds, metric_count>;
 
@@ -13,5 +15,24 @@ inline constexpr Cadences default_cadences{std::chrono::seconds{2},  std::chrono
 /// A value remains fresh for three sampling periods.
 [[nodiscard]] constexpr std::int64_t max_age_ms(std::chrono::milliseconds cadence) noexcept {
   return 3 * cadence.count();
+}
+/// Apply one NAME=MS override in the inclusive range 100..3600000.
+/// Invalid input returns false without changing any period.
+[[nodiscard]] inline bool configure_cadence(std::string_view specification, Cadences &cadences) {
+  const auto separator = specification.find('=');
+  if (separator == std::string_view::npos) {
+    return false;
+  }
+  const auto metric = parse_metric(specification.substr(0, separator));
+  specification.remove_prefix(separator + 1);
+  int milliseconds = 0;
+  const auto *const end = specification.data() + specification.size();
+  const auto [parsed, error] = std::from_chars(specification.data(), end, milliseconds);
+  if (!metric || error != std::errc{} || parsed != end || milliseconds < 100 ||
+      milliseconds > 3'600'000) {
+    return false;
+  }
+  cadences[metric_index(*metric)] = std::chrono::milliseconds{milliseconds};
+  return true;
 }
 } // namespace statwell

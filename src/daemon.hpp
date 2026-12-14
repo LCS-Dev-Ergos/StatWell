@@ -1,6 +1,6 @@
 #pragma once
 
-#include "statwell/sample.hpp"
+#include "cadence.hpp"
 
 #include <string>
 
@@ -8,6 +8,7 @@ namespace statwell {
 struct DaemonOptions {
   SampleOptions probes;
   std::string runtime_directory;
+  Cadences cadences{default_cadences};
 };
 
 /// Run one foreground publisher until SIGINT or SIGTERM, then remove its snapshot.

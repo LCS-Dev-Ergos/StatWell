@@ -58,12 +58,12 @@ void SnapshotMetric::record_attempt(SampleAttempt latest, const Result<MetricVal
   }
 }
 
-Snapshot make_oneshot_snapshot(const SampleBatch &batch) {
+Snapshot make_oneshot_snapshot(const SampleBatch &batch, const Cadences &cadences) {
   Snapshot snapshot{.instance_id = snapshot_instance_id(),
                     .sequence = 1,
                     .captured_at_unix_ms = batch.captured_at_unix_ms};
   for (std::size_t index = 0; index < metric_count; ++index) {
-    snapshot.metrics[index].max_age_ms = max_age_ms(default_cadences[index]);
+    snapshot.metrics[index].max_age_ms = max_age_ms(cadences[index]);
   }
   for (const auto &reading : batch.readings) {
     auto &metric = snapshot.metrics.at(metric_index(reading.metric));

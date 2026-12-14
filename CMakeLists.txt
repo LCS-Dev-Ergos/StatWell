@@ -53,6 +53,8 @@ if(BUILD_TESTING)
     target_compile_options(${contract}_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
     add_test(NAME ${contract} COMMAND ${contract}_test)
   endforeach()
+  add_test(NAME cadence_cli COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/cadence_cli.py" "$<TARGET_FILE:statwell>")
   add_test(NAME daemon_cli COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/daemon_cli.py" "$<TARGET_FILE:statwell>")
   add_test(NAME cached_snapshot_cli COMMAND "${Python3_EXECUTABLE}"

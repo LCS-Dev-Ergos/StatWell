@@ -48,6 +48,8 @@ Run `statwell daemon` in the foreground to serve multiple snapshot readers. Use 
 
 The daemon samples all metrics at startup. After each attempt it waits 2 seconds for CPU and network, 5 for memory and load, 30 for battery and 60 for disk before polling that metric again. Each publication advances the sequence within one daemon instance. A failed attempt records its error and retains the last successful value and timestamp, if any.
 
-CPU and configured network rates initially report `unavailable` while the first readings establish their baselines. An active lease can outlast a stalled probe or a suspended daemon. Check that a value exists and compare its age (current Unix milliseconds minus `value_at_unix_ms`) with `max_age_ms` before using it. The status describes the last attempt.
+CPU and configured network rates initially report `status=error` with `error=unavailable` while the first readings establish their baselines. An active lease can outlast a stalled probe or a suspended daemon. Check that a value exists and compare its age (current Unix milliseconds minus `value_at_unix_ms`) with `max_age_ms` before using it. The status describes the last attempt.
+
+Use `--cadence NAME=MS` with `daemon` or `snapshot` to override a metric period (100 to 3600000 milliseconds inclusive). Repeat the option for multiple metrics. The last setting for each metric wins. After a pause the daemon samples overdue metrics once and schedules the next attempt from completion. The maximum age is three times the period. For direct snapshots the override changes freshness metadata only. Cached snapshots retain the publisher's settings.
 
 SIGINT and SIGTERM remove the published snapshot on orderly shutdown and return status 0. Readers ignore the inactive cache after an abrupt exit. Startup or publication failure returns 1 with a diagnostic. Invalid arguments return 2.

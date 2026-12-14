@@ -1,6 +1,6 @@
 #pragma once
 
-#include "statwell/sample.hpp"
+#include "cadence.hpp"
 
 #include <array>
 #include <cstdint>
@@ -27,7 +27,9 @@ struct Snapshot {
   std::array<SnapshotMetric, metric_count> metrics{};
 };
 
-[[nodiscard]] Snapshot make_oneshot_snapshot(const SampleBatch &batch);
+/// Copy the batch into a new instance and derive freshness from the supplied periods.
+[[nodiscard]] Snapshot make_oneshot_snapshot(const SampleBatch &batch,
+                                             const Cadences &cadences = default_cadences);
 [[nodiscard]] std::string snapshot_instance_id();
 [[nodiscard]] std::string render_snapshot(const Snapshot &snapshot);
 } // namespace statwell
