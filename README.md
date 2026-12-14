@@ -30,11 +30,17 @@ The timestamp `captured_at_unix_ms` marks batch completion after the package che
 
 JSON and KV report `formulae`, `casks` and their sum `total`. Empty arrays give a successful zero count. A failed command or malformed response produces a metric error so other readings remain usable.
 
+## Pacman Updates
+
+Use `statwell sample --metric pacman` to count updates with `checkupdates --nocolor`. StatWell runs the checker only on explicit selection and never requests elevated privileges. Use `--checkupdates-bin PATH` to replace `/usr/bin/checkupdates` with a trusted absolute path.
+
+The checker can access the network to synchronize its separate package database. The `total` field counts rows of the form `name current -> available`. Empty output with exit status 0 or 2 means zero updates. Malformed rows, nonempty output with status 2 and other command failures produce a metric error. The same interruption handling and 4 MiB limit apply to both package checks. When both are selected, Homebrew runs first and each provider gets its own `--package-timeout-ms` deadline. The batch timestamp follows both checks.
+
 ## Selecting Metrics
 
 With no selection, the CLI reads CPU, memory, load, disk and battery. Repeat `--metric` to select a set. Network sampling requires an explicit interface. CPU and network share a single measurement interval. Each selected metric carries its own status. The command succeeds when any selected metric succeeds, returns 1 when all selected probes fail or writing the sample fails and returns 2 for invalid arguments.
 
-Use `--format kv` for line-oriented output. The first two lines are `schema.version=1` and `captured_at_unix_ms=N`, where N is the sample timestamp in Unix milliseconds. Selected metrics follow in CPU, memory, load, disk, battery, network and Homebrew order. Each group starts with `NAME.status=ok` or `NAME.status=error`, followed by its value fields on success or by `NAME.error` and `NAME.native_code` on failure.
+Use `--format kv` for line-oriented output. The first two lines are `schema.version=1` and `captured_at_unix_ms=N`, where N is the sample timestamp in Unix milliseconds. Selected metrics follow in CPU, memory, load, disk, battery, network, Homebrew and Pacman order. Each group starts with `NAME.status=ok` or `NAME.status=error`, followed by its value fields on success or by `NAME.error` and `NAME.native_code` on failure.
 
 ## One-Shot Snapshot
 

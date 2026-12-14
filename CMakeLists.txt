@@ -54,6 +54,7 @@ if(BUILD_TESTING)
   add_executable(packages_test tests/packages.cpp)
   target_link_libraries(packages_test PRIVATE StatWell::statwell_core)
   target_compile_options(packages_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  add_test(NAME pacman_provider COMMAND packages_test pacman)
   add_test(NAME homebrew_provider COMMAND packages_test homebrew)
   add_test(NAME sample_packages COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/sample_packages.py" "$<TARGET_FILE:statwell>")

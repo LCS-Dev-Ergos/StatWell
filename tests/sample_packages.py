@@ -19,6 +19,9 @@ DEFAULT_METRICS = {"cpu", "memory", "load", "disk", "battery"}
 HOMEBREW_OK = {"status": "ok", "total": 3, "formulae": 1, "casks": 2}
 
 
+PACMAN_OK = {"status": "ok", "total": 2}
+
+
 def fixture(root, name, body):
     path = root / name
     path.write_text("#!/usr/bin/env python3\nimport sys\n" + body, encoding="utf-8")
@@ -56,6 +59,15 @@ class PackageSampleTests(unittest.TestCase):
             "synthetic brew",
             "assert sys.argv[1:] == ['outdated', '--json=v2']\n"
             "print('{\"formulae\":[{}],\"casks\":[{},{}]}')\n",
+        )
+
+    def pacman(self, root):
+        return fixture(
+            root,
+            "synthetic checkupdates",
+            "assert sys.argv[1:] == ['--nocolor']\n"
+            "print('linux 6.12 -> 6.13')\n"
+            "print('pacman 7.0 -> 7.1')\n",
         )
 
     def test_homebrew_is_opt_in(self):
@@ -106,6 +118,66 @@ class PackageSampleTests(unittest.TestCase):
                 "status": "error", "error": "invalid_input", "native_code": 0
             })
 
+    def test_pacman_is_opt_in(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            marker = root / "invoked"
+            executable = fixture(
+                root, "unselected checkupdates", f"open({str(marker)!r}, 'w').close()\n"
+            )
+            result = self.invoke("--interval-ms", "50", "--checkupdates-bin", executable)
+            self.assertEqual(set(self.metrics(result)), DEFAULT_METRICS)
+            self.assertFalse(marker.exists())
+
+    def test_pacman_json_selection_and_order(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            metrics = self.metrics(self.invoke(
+                "--metric", "pacman", "--metric", "homebrew", "--metric", "load",
+                "--metric", "pacman", "--checkupdates-bin", self.pacman(root),
+                "--homebrew-bin", self.homebrew(root), "--package-timeout-ms", "2000",
+            ))
+            self.assertEqual(list(metrics), ["load", "homebrew", "pacman"])
+            self.assertEqual(metrics["load"]["status"], "ok")
+            self.assertEqual(metrics["homebrew"], HOMEBREW_OK)
+            self.assertEqual(metrics["pacman"], PACMAN_OK)
+
+    def test_package_kv_preserves_partial_success(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fields = self.kv(self.invoke(
+                "--metric", "pacman", "--checkupdates-bin", self.pacman(root),
+                "--metric", "homebrew", "--homebrew-bin", str(root / "missing"),
+                "--format", "kv",
+            ))
+            self.assertEqual(list(fields), [
+                "homebrew.status", "homebrew.error", "homebrew.native_code",
+                "pacman.status", "pacman.total",
+            ])
+            self.assertEqual(fields, {
+                "pacman.status": "ok",
+                "pacman.total": "2",
+                "homebrew.status": "error",
+                "homebrew.error": "system_failure",
+                "homebrew.native_code": str(errno.ENOENT),
+            })
+
+    def test_pacman_no_updates_and_failed_exit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            empty = fixture(root, "no updates", "sys.exit(2)\n")
+            result = self.metrics(self.invoke(
+                "--metric", "pacman", "--checkupdates-bin", empty
+            ))
+            self.assertEqual(result["pacman"], {"status": "ok", "total": 0})
+            failed = fixture(root, "failed check", "sys.exit(1)\n")
+            result = self.metrics(self.invoke(
+                "--metric", "pacman", "--checkupdates-bin", failed
+            ), code=1)
+            self.assertEqual(result["pacman"], {
+                "status": "error", "error": "system_failure", "native_code": 1
+            })
+
     def test_batch_timestamp_includes_package_check(self):
         with tempfile.TemporaryDirectory() as temporary:
             stamp = Path(temporary) / "stamp"
@@ -121,12 +193,12 @@ class PackageSampleTests(unittest.TestCase):
             self.assertGreaterEqual(json.loads(result.stdout)["captured_at_unix_ms"],
                                     int(stamp.read_text()))
 
-    def launch(self, executable, sig, disposition):
+    def launch(self, executable, sig, disposition, *extra):
         # Control inheritance even when the test runner started in the background.
         previous = signal.signal(sig, disposition)
         try:
             return subprocess.Popen(
-                [BINARY, "sample", "--metric", "homebrew", "--homebrew-bin", executable],
+                [BINARY, "sample", "--metric", "homebrew", "--homebrew-bin", executable, *extra],
                 stdout=subprocess.PIPE,
             )
         finally:
@@ -154,7 +226,12 @@ class PackageSampleTests(unittest.TestCase):
                     "import os, time\nfrom pathlib import Path\n"
                     f"Path({str(ready)!r}).write_text(str(os.getpid()))\ntime.sleep(8)\n",
                 )
-                with self.launch(executable, sig, signal.SIG_DFL) as process:
+                marker = Path(temporary) / "unexpected"
+                checker = fixture(
+                    Path(temporary), "unreached checker", f"open({str(marker)!r}, 'w').close()\n"
+                )
+                with self.launch(executable, sig, signal.SIG_DFL, "--metric", "pacman",
+                                 "--checkupdates-bin", checker) as process:
                     deadline = time.monotonic() + 5
                     while not ready.exists() or not ready.read_text():
                         self.assertLess(time.monotonic(), deadline)
@@ -162,6 +239,7 @@ class PackageSampleTests(unittest.TestCase):
                     process.send_signal(sig)
                     self.assertEqual(process.communicate(timeout=3)[0], b"")
                     self.assertEqual(process.returncode, -sig)
+                    self.assertFalse(marker.exists())
                     with self.assertRaises(ProcessLookupError):
                         os.kill(int(ready.read_text()), 0)
 
@@ -183,6 +261,7 @@ class PackageSampleTests(unittest.TestCase):
         self.assertIn("statwell daemon", lines[2])
         self.assertEqual(help_result.returncode, 0)
         self.assertIn("--homebrew-bin", help_result.stdout)
+        self.assertIn("--checkupdates-bin", help_result.stdout)
         self.assertIn("--package-timeout-ms", help_result.stdout)
         for value in ("", "99", "60001", "100junk"):
             with self.subTest(value=value):

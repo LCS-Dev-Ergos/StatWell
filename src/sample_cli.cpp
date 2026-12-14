@@ -20,6 +20,7 @@
 namespace statwell::cli {
 namespace {
 constexpr std::string_view homebrew_metric = "homebrew";
+constexpr std::string_view pacman_metric = "pacman";
 
 // The child has its own process group. Only the CLI bridges foreground signals
 // to the provider, since library callers own their cancellation policy.
@@ -53,7 +54,15 @@ private:
   struct sigaction previous_{};
 };
 
-Result<HomebrewSample> check_homebrew(const std::string &path, std::chrono::milliseconds timeout) {
+struct PackageOptions {
+  std::string homebrew_bin = default_homebrew_bin;
+  std::string checkupdates_bin = default_checkupdates_bin;
+  std::chrono::milliseconds timeout = default_package_timeout;
+  bool homebrew_selected = false;
+  bool pacman_selected = false;
+};
+
+PackageReadings check_packages(const PackageOptions &options) {
   const ScopedSignal interrupt(SIGINT);
   const ScopedSignal terminate(SIGTERM);
   const ScopedSignal quit(SIGQUIT);
@@ -69,7 +78,16 @@ Result<HomebrewSample> check_homebrew(const std::string &path, std::chrono::mill
       std::this_thread::sleep_for(std::chrono::milliseconds{10});
     }
   });
-  return sample_homebrew(path, timeout, cancellation.get_token());
+  PackageReadings readings;
+  if (options.homebrew_selected) {
+    readings.homebrew =
+        sample_homebrew(options.homebrew_bin, options.timeout, cancellation.get_token());
+  }
+  if (options.pacman_selected && interrupted.load() == 0) {
+    readings.pacman =
+        sample_pacman(options.checkupdates_bin, options.timeout, cancellation.get_token());
+  }
+  return readings;
 }
 
 struct DurationRange {
@@ -110,21 +128,22 @@ void write_usage(std::ostream &out) {
          "       statwell daemon [--cadence NAME=MS]... [--runtime-dir PATH] [--disk-path PATH] "
          "[--interface NAME]\n"
          "  --cadence NAME=MS          Set a daemon or snapshot period (100 to 3600000 ms).\n"
-         "  --metric NAME              cpu, memory, load, disk, battery, network, homebrew\n"
+         "  --metric NAME              cpu, memory, load, disk, battery, network, homebrew, "
+         "pacman\n"
          "                             Defaults to cpu, memory, load, disk, and battery. May be "
          "repeated.\n"
          "  --disk-path PATH           Filesystem to measure (default: home directory).\n"
          "  --interface NAME           Interface to sample. Required to obtain network rates.\n"
          "  --interval-ms N            CPU and network interval, 50 to 5000 ms (default: 200).\n"
          "  --homebrew-bin PATH        Absolute brew path (default: /opt/homebrew/bin/brew).\n"
-         "  --package-timeout-ms N     Package check deadline, 100 to 60000 ms (default: 10000).\n";
+         "  --checkupdates-bin PATH    Absolute checkupdates path (default: "
+         "/usr/bin/checkupdates).\n"
+         "  --package-timeout-ms N     Per-provider deadline, 100 to 60000 ms (default: 10000).\n";
 }
 
 int run_sample_cli(int argc, char **argv) {
   SampleOptions options;
-  std::string homebrew_bin = default_homebrew_bin;
-  std::chrono::milliseconds package_timeout = default_package_timeout;
-  bool homebrew_selected = false;
+  PackageOptions package_options;
   bool explicit_metrics = false;
   bool key_value = false;
   int index = 1;
@@ -148,7 +167,7 @@ int run_sample_cli(int argc, char **argv) {
     const std::string_view value = argv[index++];
     if (option == "--metric") {
       const auto metric = parse_metric(value);
-      if (!metric && value != homebrew_metric) {
+      if (!metric && value != homebrew_metric && value != pacman_metric) {
         return invalid_arguments();
       }
       if (!explicit_metrics) {
@@ -157,8 +176,10 @@ int run_sample_cli(int argc, char **argv) {
       }
       if (metric) {
         options.selected[metric_index(*metric)] = true;
+      } else if (value == homebrew_metric) {
+        package_options.homebrew_selected = true;
       } else {
-        homebrew_selected = true;
+        package_options.pacman_selected = true;
       }
     } else if (option == "--interval-ms") {
       const auto interval = parse_duration(value, {min_sample_interval, max_sample_interval});
@@ -171,13 +192,15 @@ int run_sample_cli(int argc, char **argv) {
     } else if (option == "--interface") {
       options.interface_name = value;
     } else if (option == "--homebrew-bin") {
-      homebrew_bin = value;
+      package_options.homebrew_bin = value;
+    } else if (option == "--checkupdates-bin") {
+      package_options.checkupdates_bin = value;
     } else if (option == "--package-timeout-ms") {
       const auto timeout = parse_duration(value, {min_package_timeout, max_package_timeout});
       if (!timeout) {
         return invalid_arguments();
       }
-      package_timeout = *timeout;
+      package_options.timeout = *timeout;
     } else if (option == "--format" && (value == "json" || value == "kv")) {
       key_value = value == "kv";
     } else {
@@ -189,9 +212,9 @@ int run_sample_cli(int argc, char **argv) {
     return invalid_arguments();
   }
   auto batch = sample(options);
-  HomebrewReading homebrew;
-  if (homebrew_selected) {
-    homebrew = check_homebrew(homebrew_bin, package_timeout);
+  PackageReadings packages;
+  if (package_options.homebrew_selected || package_options.pacman_selected) {
+    packages = check_packages(package_options);
     if (const int signal = interrupted.load()) {
       std::raise(signal);
       return 128 + signal;
@@ -201,16 +224,17 @@ int run_sample_cli(int argc, char **argv) {
                                     .count();
   }
   if (key_value) {
-    write_kv(std::cout, batch, homebrew);
+    write_kv(std::cout, batch, packages);
   } else {
-    write_json(std::cout, batch, homebrew);
+    write_json(std::cout, batch, packages);
   }
   if (!std::cout.flush()) {
     std::cerr << "statwell: cannot write sample\n";
     return 1;
   }
   const auto successful = [](const auto &reading) { return reading.value.has_value(); };
-  return (homebrew && homebrew->has_value()) || std::ranges::any_of(batch.readings, successful) ? 0
-                                                                                                : 1;
+  const bool package_success = (packages.homebrew && packages.homebrew->has_value()) ||
+                               (packages.pacman && packages.pacman->has_value());
+  return package_success || std::ranges::any_of(batch.readings, successful) ? 0 : 1;
 }
 } // namespace statwell::cli

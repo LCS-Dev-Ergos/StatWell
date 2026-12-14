@@ -41,6 +41,24 @@ constexpr std::array brew_fixtures{
     Fixture{"brew-failed", R"({"formulae":[],"casks":[]})", 1},
 };
 
+constexpr char nul_row[] = "pkg 1 -> 2\0x\n";
+constexpr std::array pacman_fixtures{
+    Fixture{"pacman-valid", "linux 1:6.12-2 -> 1:6.12-3\npacman 7.0 -> 7.1\r\n"},
+    Fixture{"pacman-final", "\texample   1 -> 2\t"},
+    Fixture{"pacman-empty", ""},
+    Fixture{"pacman-no-updates", "", 2},
+    Fixture{"pacman-exit-2-data", "pkg 1 -> 2\n", 2},
+    Fixture{"pacman-failed", "", 1},
+    Fixture{"pacman-diagnostic", "database sync pending\n"},
+    Fixture{"pacman-wrong-arrow", "pkg old => new\n"},
+    Fixture{"pacman-missing-new", "pkg old ->\n"},
+    Fixture{"pacman-extra-field", "pkg old -> new extra\n"},
+    Fixture{"pacman-control", "pkg old -> new\x1b\n"},
+    Fixture{"pacman-nul", {nul_row, sizeof(nul_row) - 1}},
+    Fixture{"pacman-embedded-cr", "pkg\r1 -> 2\n"},
+    Fixture{"pacman-blank", "pkg old -> new\n\n"},
+};
+
 class TestDirectory {
 public:
   TestDirectory() {
@@ -97,6 +115,10 @@ int emit_fixture(std::string_view name, std::span<const Fixture> fixtures) {
   if (name.ends_with("-deep")) {
     std::cout << R"({"formulae":[],"casks":[],"extra":)" << std::string(40, '[') << "null"
               << std::string(40, ']') << "}";
+    return 0;
+  }
+  if (name.ends_with("-long-line") || name.ends_with("-limit")) {
+    std::cout << std::string(name.ends_with("-limit") ? 4089 : 4090, 'x') << " 1 -> 2\n";
     return 0;
   }
   if (name.ends_with("-huge")) {
@@ -175,6 +197,58 @@ bool check_homebrew(const std::filesystem::path &program) {
                    error_is(sample_homebrew(slow, 60001ms), ErrorCode::invalid_input),
                "enforce the package timeout bounds");
 }
+
+bool check_pacman(const std::filesystem::path &program) {
+  using statwell::sample_pacman;
+  const TestDirectory directory;
+
+  const auto valid = sample_pacman(directory.fixture(program, "pacman-valid"), 2s);
+  const auto limit = sample_pacman(directory.fixture(program, "pacman-limit"), 2s);
+  const auto final_line = sample_pacman(directory.fixture(program, "pacman-final"), 2s);
+  const auto empty = sample_pacman(directory.fixture(program, "pacman-empty"), 2s);
+  const auto no_updates = sample_pacman(directory.fixture(program, "pacman-no-updates"), 2s);
+  if (!check(valid && valid->total == 2, "count valid checkupdates rows") ||
+      !check(limit && limit->total == 1, "allow a 4096-byte row") ||
+      !check(final_line && final_line->total == 1, "allow a final row without a newline") ||
+      !check(empty && empty->total == 0, "empty successful checkupdates output counts zero") ||
+      !check(no_updates && no_updates->total == 0, "exit 2 with empty stdout counts zero")) {
+    return false;
+  }
+
+  for (const auto name :
+       {"pacman-diagnostic", "pacman-wrong-arrow", "pacman-missing-new", "pacman-extra-field",
+        "pacman-control", "pacman-nul", "pacman-embedded-cr", "pacman-blank", "pacman-long-line"}) {
+    if (!check(
+            error_is(sample_pacman(directory.fixture(program, name), 2s), ErrorCode::invalid_input),
+            name)) {
+      return false;
+    }
+  }
+
+  const auto slow = directory.fixture(program, "pacman-slow");
+  const auto timed_out = sample_pacman(slow, 150ms);
+  std::stop_source source;
+  source.request_stop();
+  const auto cancelled = sample_pacman(slow, 2s, source.get_token());
+
+  return check(error_is(timed_out, ErrorCode::system_failure, ETIMEDOUT),
+               "report checkupdates deadline expiry") &&
+         check(error_is(cancelled, ErrorCode::system_failure, ECANCELED),
+               "report checkupdates cancellation") &&
+         check(error_is(sample_pacman(directory.fixture(program, "pacman-huge"), 2s),
+                        ErrorCode::system_failure, EOVERFLOW),
+               "report oversized checkupdates output") &&
+         check(error_is(sample_pacman(directory.fixture(program, "pacman-exit-2-data"), 2s),
+                        ErrorCode::system_failure, 2),
+               "checkupdates exit 2 with nonempty stdout must fail") &&
+         check(error_is(sample_pacman(directory.fixture(program, "pacman-failed"), 2s),
+                        ErrorCode::system_failure, 1),
+               "preserve a checkupdates failure exit code") &&
+         check(error_is(sample_pacman(directory.missing(), 2s), ErrorCode::system_failure, ENOENT),
+               "preserve a missing checkupdates executable error") &&
+         check(error_is(sample_pacman("relative/checkupdates", 2s), ErrorCode::invalid_input),
+               "require an absolute checkupdates executable");
+}
 } // namespace
 
 int main(int argc, char **argv) try {
@@ -191,11 +265,25 @@ int main(int argc, char **argv) try {
     return emit_fixture(name, brew_fixtures);
   }
 
-  return check(argc == 1 || (argc == 2 && std::string_view(argv[1]) == "homebrew"),
-               "expected the homebrew provider test") &&
-                 check_homebrew(std::filesystem::canonical(argv[0]))
-             ? EXIT_SUCCESS
-             : EXIT_FAILURE;
+  if (name.starts_with("pacman-")) {
+    if (argc != 2 || std::string_view(argv[1]) != "--nocolor") {
+      return 126;
+    }
+    return emit_fixture(name, pacman_fixtures);
+  }
+
+  const auto program = std::filesystem::canonical(argv[0]);
+  if (argc == 1) {
+    return check_homebrew(program) && check_pacman(program) ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
+  if (argc == 2 && std::string_view(argv[1]) == "homebrew") {
+    return check_homebrew(program) ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
+  if (argc == 2 && std::string_view(argv[1]) == "pacman") {
+    return check_pacman(program) ? EXIT_SUCCESS : EXIT_FAILURE;
+  }
+  std::cerr << "expected the homebrew or pacman provider test\n";
+  return EXIT_FAILURE;
 } catch (const std::exception &error) {
   std::cerr << "provider contract failed: " << error.what() << '\n';
   return EXIT_FAILURE;

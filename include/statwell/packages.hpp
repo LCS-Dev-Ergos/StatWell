@@ -10,6 +10,8 @@
 namespace statwell {
 /// Default absolute path to the Homebrew executable.
 inline constexpr char default_homebrew_bin[] = "/opt/homebrew/bin/brew";
+/// Default absolute path to the Pacman update checker.
+inline constexpr char default_checkupdates_bin[] = "/usr/bin/checkupdates";
 /// Default provider deadline. The supported timeout range includes both bounds.
 inline constexpr std::chrono::milliseconds default_package_timeout{10'000};
 inline constexpr std::chrono::milliseconds min_package_timeout{100};
@@ -35,4 +37,23 @@ sample_homebrew(const std::string &executable = default_homebrew_bin,
                 std::chrono::milliseconds timeout = default_package_timeout,
                 const std::stop_token &stop = {});
 
+/// Number of update rows reported by checkupdates.
+struct PacmanSample {
+  std::uint32_t total;
+};
+
+/// Runs checkupdates --nocolor synchronously without requesting elevated privileges.
+/// Borrows a trusted absolute path and stop token for this call and returns an owned count.
+/// Exit 0 requires one "name current -> available" record per line. Fields use
+/// visible ASCII with spaces or tabs between fields and optional surrounding padding.
+/// Accepts LF, CRLF or an unterminated final row. The 4096-byte limit excludes only LF.
+/// Empty stdout with exit 0 or 2 means zero updates.
+/// Invalid arguments or malformed rows return invalid_input. Other nonzero exits,
+/// including exit 2 with output, return system_failure with the process exit code.
+/// Uses the same 100 to 60,000 ms collection timeout, 4 MiB limit, cancellation
+/// and native process error reporting as sample_homebrew.
+[[nodiscard]] Result<PacmanSample>
+sample_pacman(const std::string &executable = default_checkupdates_bin,
+              std::chrono::milliseconds timeout = default_package_timeout,
+              const std::stop_token &stop = {});
 } // namespace statwell

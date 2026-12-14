@@ -16,6 +16,24 @@ template <class Write> void value_fields(const HomebrewSample &sample, Write &wr
   write("casks", sample.casks);
 }
 
+template <class Write> void value_fields(const PacmanSample &sample, Write &write) {
+  write("total", sample.total);
+}
+
+template <class Write>
+void write_readings(const SampleBatch &batch, const PackageReadings &packages,
+                    const Write &write_reading) {
+  for (const auto &reading : batch.readings) {
+    write_reading(metric_name(reading.metric), reading.value);
+  }
+  if (packages.homebrew) {
+    write_reading("homebrew", *packages.homebrew);
+  }
+  if (packages.pacman) {
+    write_reading("pacman", *packages.pacman);
+  }
+}
+
 template <class Value, class Write> void reading_fields(const Result<Value> &result, Write &write) {
   if (result) {
     write("status", std::string_view{"ok"});
@@ -29,7 +47,7 @@ template <class Value, class Write> void reading_fields(const Result<Value> &res
 
 } // namespace
 
-void write_json(std::ostream &out, const SampleBatch &batch, const HomebrewReading &homebrew) {
+void write_json(std::ostream &out, const SampleBatch &batch, const PackageReadings &packages) {
   out << std::fixed << std::setprecision(6) << std::boolalpha;
   out << R"({"schema_version":1,"captured_at_unix_ms":)" << batch.captured_at_unix_ms
       << R"(,"metrics":{)";
@@ -44,15 +62,10 @@ void write_json(std::ostream &out, const SampleBatch &batch, const HomebrewReadi
     reading_fields(result, write);
     out << '}';
   };
-  for (const auto &reading : batch.readings) {
-    write_reading(metric_name(reading.metric), reading.value);
-  }
-  if (homebrew) {
-    write_reading("homebrew", *homebrew);
-  }
+  write_readings(batch, packages, write_reading);
   out << "}}" << '\n';
 }
-void write_kv(std::ostream &out, const SampleBatch &batch, const HomebrewReading &homebrew) {
+void write_kv(std::ostream &out, const SampleBatch &batch, const PackageReadings &packages) {
   out << std::fixed << std::setprecision(6) << std::boolalpha;
   out << "schema.version=1\ncaptured_at_unix_ms=" << batch.captured_at_unix_ms << '\n';
   const auto write_reading = [&](std::string_view name, const auto &result) {
@@ -61,11 +74,6 @@ void write_kv(std::ostream &out, const SampleBatch &batch, const HomebrewReading
     };
     reading_fields(result, write);
   };
-  for (const auto &reading : batch.readings) {
-    write_reading(metric_name(reading.metric), reading.value);
-  }
-  if (homebrew) {
-    write_reading("homebrew", *homebrew);
-  }
+  write_readings(batch, packages, write_reading);
 }
 } // namespace statwell::cli
