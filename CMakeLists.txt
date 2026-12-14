@@ -43,6 +43,8 @@ endforeach()
 include(CTest)
 if(BUILD_TESTING)
   find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+  add_test(NAME brand_icon COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/brand_icon.py" "${CMAKE_CURRENT_SOURCE_DIR}/assets/brand/statwell.icns")
   foreach(metric battery cpu disk memory network)
     add_executable(${metric}_test tests/${metric}.cpp)
     target_link_libraries(${metric}_test PRIVATE StatWell::statwell_core)

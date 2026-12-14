@@ -1,4 +1,4 @@
-# StatWell
+# ![StatWell](assets/brand/statwell.svg)
 
 StatWell exposes native CPU, memory, load, filesystem, battery and network readings through a C++23 library and a command-line tool on macOS and Linux.
 
@@ -67,3 +67,9 @@ CPU and configured network rates initially report `status=error` with `error=una
 Use `--cadence NAME=MS` with `daemon` or `snapshot` to override a metric period (100 to 3600000 milliseconds inclusive). Repeat the option for multiple metrics. The last setting for each metric wins. After a pause the daemon samples overdue metrics once and schedules the next attempt from completion. The maximum age is three times the period. For direct snapshots the override changes freshness metadata only. Cached snapshots retain the publisher's settings.
 
 SIGINT and SIGTERM remove the published snapshot on orderly shutdown and return status 0. Readers ignore the inactive cache after an abrupt exit. Startup or publication failure returns 1 with a diagnostic. Invalid arguments return 2.
+
+## Artwork
+
+The [vector artwork](assets/brand/statwell.svg) contains the original mark and a wordmark drawn with paths. The macOS icon uses only the mark. Its 16 and 32 pixel standard representations use planar ARGB for native decoding. The remaining standard and high-resolution representations use PNG.
+
+To regenerate the icon, run `python3 tools/render-brand.py assets/brand/statwell.svg assets/brand/statwell.icns`. The checked-in file was rendered with `rsvg-convert` from librsvg 2.63.4, Cairo 1.18.6 and ImageMagick 7.1.2-38. Building and testing StatWell does not require these rendering tools.
