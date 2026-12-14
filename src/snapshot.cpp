@@ -13,7 +13,20 @@
 
 namespace statwell {
 namespace {
-void write_metric(std::ostream &out, const SnapshotMetric &metric) {
+void write_value(std::ostream &out, const MetricValue &value) {
+  detail::JsonFields write{out};
+  detail::value_fields(value, write);
+}
+
+void write_value(std::ostream &out, const PackageCounts &value) {
+  out << R"("total":)" << value.total;
+  if (value.breakdown) {
+    out << R"(,"formulae":)" << value.breakdown->formulae << R"(,"casks":)"
+        << value.breakdown->casks;
+  }
+}
+
+template <class Value> void write_metric(std::ostream &out, const SnapshotReading<Value> &metric) {
   out << R"({"sequence":)" << metric.attempt.sequence << R"(,"sampled_at_unix_ms":)"
       << metric.attempt.sampled_at_unix_ms << R"(,"value_at_unix_ms":)" << metric.value_at_unix_ms
       << R"(,"max_age_ms":)" << metric.max_age_ms << R"(,"sample_duration_us":)"
@@ -29,8 +42,7 @@ void write_metric(std::ostream &out, const SnapshotMetric &metric) {
   }
   if (metric.value) {
     out << R"(,"value":{)";
-    detail::JsonFields write{out};
-    detail::value_fields(*metric.value, write);
+    write_value(out, *metric.value);
     out << '}';
   }
   out << '}';
@@ -45,17 +57,6 @@ std::string snapshot_instance_id() {
       << std::chrono::steady_clock::now().time_since_epoch().count() << '-'
       << invocation.fetch_add(1, std::memory_order_relaxed);
   return std::move(out).str();
-}
-
-void SnapshotMetric::record_attempt(SampleAttempt latest, const Result<MetricValue> &result) {
-  attempt = latest;
-  if (result) {
-    value = *result;
-    value_at_unix_ms = latest.sampled_at_unix_ms;
-    error.reset();
-  } else {
-    error = result.error();
-  }
 }
 
 Snapshot make_oneshot_snapshot(const SampleBatch &batch, const Cadences &cadences) {
@@ -85,6 +86,13 @@ std::string render_snapshot(const Snapshot &snapshot) {
     }
     out << '"' << metric_name(static_cast<Metric>(index)) << R"(":)";
     write_metric(out, snapshot.metrics[index]);
+  }
+  for (const auto provider : package_providers) {
+    const auto &metric = snapshot.package_metrics[provider_index(provider)];
+    if (metric) {
+      out << ",\"" << provider_name(provider) << R"(":)";
+      write_metric(out, *metric);
+    }
   }
   out << "}}\n";
   return std::move(out).str();

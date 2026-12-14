@@ -1,40 +1,22 @@
 #include "daemon.hpp"
 
 #include "cadence.hpp"
+#include "daemon_packages.hpp"
+#include "foreground_signals.hpp"
 #include "snapshot.hpp"
 #include "snapshot_store.hpp"
 
 #include <algorithm>
-#include <cerrno>
-#include <csignal>
-#include <system_error>
+#include <atomic>
 #include <thread>
 
 namespace statwell {
 namespace {
 using Clock = std::chrono::steady_clock;
-volatile std::sig_atomic_t stop_requested = 0;
+std::atomic<int> stop_requested{};
+static_assert(std::atomic<int>::is_always_lock_free);
 
 extern "C" void request_stop(int) noexcept { stop_requested = 1; }
-
-class SignalHandler {
-public:
-  explicit SignalHandler(int signal) : signal_(signal) {
-    struct sigaction action{};
-    action.sa_handler = request_stop;
-    sigemptyset(&action.sa_mask);
-    if (sigaction(signal_, &action, &previous_) != 0) {
-      throw std::system_error(errno, std::generic_category(), "install daemon signal handler");
-    }
-  }
-  ~SignalHandler() { sigaction(signal_, &previous_, nullptr); }
-  SignalHandler(const SignalHandler &) = delete;
-  SignalHandler &operator=(const SignalHandler &) = delete;
-
-private:
-  int signal_;
-  struct sigaction previous_{};
-};
 
 std::int64_t unix_ms() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -77,12 +59,13 @@ private:
 
 void run_daemon(const DaemonOptions &options) {
   stop_requested = 0;
-  const SignalHandler interrupt(SIGINT);
-  const SignalHandler terminate(SIGTERM);
+  const ForegroundSignals signals(request_stop);
   SnapshotStore store(options.runtime_directory);
   SystemProbes probes(options.probes);
   Snapshot snapshot{};
   snapshot.instance_id = snapshot_instance_id();
+  DaemonPackages packages(options.packages);
+  packages.attach(snapshot);
   std::array<Clock::time_point, metric_count> next{};
   next.fill(Clock::now());
   while (stop_requested == 0) {
@@ -101,6 +84,10 @@ void run_daemon(const DaemonOptions &options) {
         changed = true;
       }
     }
+    if (stop_requested != 0) {
+      break;
+    }
+    changed |= packages.tick(snapshot, Clock::now());
     if (changed) {
       ++snapshot.sequence;
       snapshot.captured_at_unix_ms = unix_ms();
@@ -110,6 +97,7 @@ void run_daemon(const DaemonOptions &options) {
                                Clock::now() + std::chrono::milliseconds(100));
     std::this_thread::sleep_until(wake);
   }
+  packages.stop();
   store.remove_snapshot();
 }
 } // namespace statwell

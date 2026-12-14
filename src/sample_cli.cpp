@@ -1,17 +1,19 @@
 #include "sample_cli.hpp"
 
+#include "daemon_packages.hpp"
+#include "foreground_signals.hpp"
 #include "sample_output.hpp"
 #include "statwell/packages.hpp"
 #include "statwell/sample.hpp"
 
 #include <algorithm>
 #include <atomic>
-#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <csignal>
 #include <iostream>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -29,31 +31,6 @@ static_assert(std::atomic<int>::is_always_lock_free);
 
 extern "C" void remember_signal(int signal) noexcept { interrupted.store(signal); }
 
-class ScopedSignal {
-public:
-  explicit ScopedSignal(int signal) : signal_(signal) {
-    if (sigaction(signal_, nullptr, &previous_) != 0) {
-      throw std::system_error(errno, std::generic_category());
-    }
-    if (previous_.sa_handler == SIG_IGN) {
-      return;
-    }
-    struct sigaction action{};
-    action.sa_handler = remember_signal;
-    sigemptyset(&action.sa_mask);
-    if (sigaction(signal_, &action, nullptr) != 0) {
-      throw std::system_error(errno, std::generic_category());
-    }
-  }
-  ~ScopedSignal() { sigaction(signal_, &previous_, nullptr); }
-  ScopedSignal(const ScopedSignal &) = delete;
-  ScopedSignal &operator=(const ScopedSignal &) = delete;
-
-private:
-  int signal_;
-  struct sigaction previous_{};
-};
-
 struct PackageOptions {
   std::string homebrew_bin = default_homebrew_bin;
   std::string checkupdates_bin = default_checkupdates_bin;
@@ -63,10 +40,7 @@ struct PackageOptions {
 };
 
 PackageReadings check_packages(const PackageOptions &options) {
-  const ScopedSignal interrupt(SIGINT);
-  const ScopedSignal terminate(SIGTERM);
-  const ScopedSignal quit(SIGQUIT);
-  const ScopedSignal hangup(SIGHUP);
+  const ForegroundSignals signals(remember_signal);
   std::stop_source cancellation;
   // Requesting stop can invoke callbacks and is not async-signal-safe.
   std::jthread watcher([&](const std::stop_token &done) {
@@ -90,15 +64,12 @@ PackageReadings check_packages(const PackageOptions &options) {
   return readings;
 }
 
-struct DurationRange {
-  std::chrono::milliseconds minimum;
-  std::chrono::milliseconds maximum;
-};
-
 int invalid_arguments() {
   std::cerr << "statwell: invalid arguments (see --help)\n";
   return 2;
 }
+
+} // namespace
 
 std::optional<std::chrono::milliseconds> parse_duration(std::string_view value,
                                                         DurationRange range) noexcept {
@@ -118,15 +89,41 @@ std::optional<std::chrono::milliseconds> parse_duration(std::string_view value,
   return duration;
 }
 
-} // namespace
+std::string direct_snapshot(const SampleOptions &options, const Cadences &cadences,
+                            const PackageDaemonOptions &packages) {
+  if (std::ranges::none_of(packages.enabled, [](bool enabled) { return enabled; })) {
+    return render_snapshot(make_oneshot_snapshot(sample(options), cadences));
+  }
+  Snapshot state{};
+  {
+    const ForegroundSignals signals(remember_signal);
+    DaemonPackages checks(packages);
+    checks.attach(state);
+    (void)checks.tick(state, std::chrono::steady_clock::now());
+    while (!interrupted.load() && checks.collect_started(state)) {
+      std::this_thread::sleep_for(std::chrono::milliseconds{10});
+    }
+  }
+  if (const int signal = interrupted.load()) {
+    std::raise(signal);
+    throw std::runtime_error("snapshot interrupted");
+  }
+  // Sample short-lived system values last so slow package checks cannot age them out.
+  auto snapshot = make_oneshot_snapshot(sample(options), cadences);
+  snapshot.package_metrics = state.package_metrics;
+  return render_snapshot(snapshot);
+}
 
 void write_usage(std::ostream &out) {
   out << "Usage: statwell [sample] [--metric NAME]... [--format json|kv] [--version]\n"
-         "       statwell snapshot [--cadence NAME=MS]... [--runtime-dir PATH] [--cached-only] "
+         "       statwell snapshot [--provider NAME]... [--cadence NAME=MS]... [--runtime-dir "
+         "PATH] [--cached-only] "
          "[--disk-path PATH] [--interface "
          "NAME]\n"
-         "       statwell daemon [--cadence NAME=MS]... [--runtime-dir PATH] [--disk-path PATH] "
+         "       statwell daemon [--provider NAME]... [--cadence NAME=MS]... [--runtime-dir PATH] "
+         "[--disk-path PATH] "
          "[--interface NAME]\n"
+         "  --provider NAME            Enable homebrew or pacman for daemon or direct snapshot.\n"
          "  --cadence NAME=MS          Set a daemon or snapshot period (100 to 3600000 ms).\n"
          "  --metric NAME              cpu, memory, load, disk, battery, network, homebrew, "
          "pacman\n"

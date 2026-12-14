@@ -34,7 +34,7 @@ JSON and KV report `formulae`, `casks` and their sum `total`. Empty arrays give 
 
 Use `statwell sample --metric pacman` to count updates with `checkupdates --nocolor`. StatWell runs the checker only on explicit selection and never requests elevated privileges. Use `--checkupdates-bin PATH` to replace `/usr/bin/checkupdates` with a trusted absolute path.
 
-The checker can access the network to synchronize its separate package database. The `total` field counts rows of the form `name current -> available`. Empty output with exit status 0 or 2 means zero updates. Malformed rows, nonempty output with status 2 and other command failures produce a metric error. The same interruption handling and 4 MiB limit apply to both package checks. When both are selected, Homebrew runs first and each provider gets its own `--package-timeout-ms` deadline. The batch timestamp follows both checks.
+The checker can access the network to synchronize its separate package database. The `total` field counts rows of the form `name current -> available`. Empty output with exit status 0 or 2 means zero updates. Malformed rows, nonempty output with status 2 and other command failures produce a metric error. The same interruption handling and 4 MiB limit apply to both package checks. When both are selected with `sample`, Homebrew runs first and each provider gets its own `--package-timeout-ms` deadline. The batch timestamp follows both checks.
 
 ## Selecting Metrics
 
@@ -60,13 +60,23 @@ When no publication is active, cached-only mode exits with status 1 and empty st
 
 Run `statwell daemon` in the foreground to serve multiple snapshot readers. Use the same `--runtime-dir PATH` for the daemon and its readers. Only one publisher can own a directory. Set `--disk-path PATH` and `--interface NAME` on the daemon to select the filesystem and network interface.
 
-The daemon samples all metrics at startup. After each attempt it waits 2 seconds for CPU and network, 5 for memory and load, 30 for battery and 60 for disk before polling that metric again. Each publication advances the sequence within one daemon instance. A failed attempt records its error and retains the last successful value and timestamp, if any.
+The daemon samples all six system metrics at startup. After each attempt it waits 2 seconds for CPU and network, 5 for memory and load, 30 for battery and 60 for disk before polling that metric again. Each publication advances the sequence within one daemon instance. A failed attempt records its error and retains the last successful value and timestamp, if any.
 
 CPU and configured network rates initially report `status=error` with `error=unavailable` while the first readings establish their baselines. An active lease can outlast a stalled probe or a suspended daemon. Check that a value exists and compare its age (current Unix milliseconds minus `value_at_unix_ms`) with `max_age_ms` before using it. The status describes the last attempt.
 
 Use `--cadence NAME=MS` with `daemon` or `snapshot` to override a metric period (100 to 3600000 milliseconds inclusive). Repeat the option for multiple metrics. The last setting for each metric wins. After a pause the daemon samples overdue metrics once and schedules the next attempt from completion. The maximum age is three times the period. For direct snapshots the override changes freshness metadata only. Cached snapshots retain the publisher's settings.
 
-SIGINT and SIGTERM remove the published snapshot on orderly shutdown and return status 0. Readers ignore the inactive cache after an abrupt exit. Startup or publication failure returns 1 with a diagnostic. Invalid arguments return 2.
+The daemon handles SIGINT, SIGTERM, SIGHUP and SIGQUIT by shutting down, removing its snapshot and returning status 0. Signals inherited as ignored remain ignored. Readers ignore the inactive cache after an abrupt exit. Startup or publication failure returns 1 with a diagnostic. Invalid arguments return 2.
+
+## Background Package Checks
+
+Package providers are disabled by default. Repeat `--provider homebrew` or `--provider pacman` on `statwell daemon` to enable either or both. Each runs in a separate worker, so system sampling continues during a slow check. Only one check per provider can run at a time. Shutdown cancels and joins the workers before removing the snapshot.
+
+After success, Homebrew waits 15 minutes and Pacman waits one hour. Override a selected provider's period with `--cadence NAME=MS` in the same range as system metrics. Failed checks retry after 30, 60, 120 and then 300 seconds until a success resets the delay. The freshness limit remains three times the configured period.
+
+A running check sets `refreshing` to true. Before the first completion the record has status `unavailable` and sequence 0. Each completion increments its sequence. An error preserves the previous successful counts and their timestamp.
+
+For a direct `statwell snapshot`, selected providers run concurrently once. System sampling follows the package checks so that slow commands do not make those readings stale before delivery. An active publisher supplies its own provider selection unchanged. Neither a cache hit nor a `--cached-only` miss launches a check. Both commands accept `--homebrew-bin PATH`, `--checkupdates-bin PATH` and `--package-timeout-ms N` with the same deadlines as `sample`. Use trusted absolute paths.
 
 ## Artwork
 

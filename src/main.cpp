@@ -1,9 +1,10 @@
 #include "daemon.hpp"
 #include "sample_cli.hpp"
-#include "snapshot.hpp"
 #include "snapshot_store.hpp"
 #include "statwell/sample.hpp"
 
+#include <array>
+#include <chrono>
 #include <exception>
 #include <iostream>
 #include <optional>
@@ -21,6 +22,8 @@ int run_service(int argc, char **argv, bool daemon) {
   statwell::SampleOptions options;
   std::string runtime_directory;
   auto cadences = statwell::default_cadences;
+  statwell::PackageDaemonOptions packages;
+  std::array<bool, statwell::package_providers.size()> provider_cadence_overrides{};
   bool cached_only = false;
   int index = 2;
   while (index < argc) {
@@ -39,9 +42,40 @@ int run_service(int argc, char **argv, bool daemon) {
 
     const std::string_view value = argv[index++];
     if (option == "--cadence") {
-      if (!statwell::configure_cadence(value, cadences)) {
+      if (statwell::configure_cadence(value, cadences)) {
+        continue;
+      }
+      const auto separator = value.find('=');
+      if (separator == std::string_view::npos) {
         return invalid_arguments();
       }
+      const auto provider = statwell::parse_package_provider(value.substr(0, separator));
+      const auto cadence = statwell::cli::parse_duration(
+          value.substr(separator + 1), {std::chrono::milliseconds(100), std::chrono::hours(1)});
+      if (!provider || !cadence) {
+        return invalid_arguments();
+      }
+      const auto slot = statwell::provider_index(*provider);
+      packages.cadences[slot] = *cadence;
+      provider_cadence_overrides[slot] = true;
+    } else if (option == "--provider") {
+      const auto provider = statwell::parse_package_provider(value);
+      if (!provider) {
+        return invalid_arguments();
+      }
+      packages.enabled[statwell::provider_index(*provider)] = true;
+    } else if (option == "--homebrew-bin" || option == "--checkupdates-bin") {
+      if (!value.starts_with('/')) {
+        return invalid_arguments();
+      }
+      (option == "--homebrew-bin" ? packages.homebrew_bin : packages.pacman_bin) = value;
+    } else if (option == "--package-timeout-ms") {
+      const auto timeout = statwell::cli::parse_duration(
+          value, {statwell::min_package_timeout, statwell::max_package_timeout});
+      if (!timeout) {
+        return invalid_arguments();
+      }
+      packages.timeout = *timeout;
     } else if (option == "--runtime-dir") {
       if (value.empty()) {
         return invalid_arguments();
@@ -56,10 +90,18 @@ int run_service(int argc, char **argv, bool daemon) {
     }
   }
 
+  for (const auto provider : statwell::package_providers) {
+    const auto slot = statwell::provider_index(provider);
+    if (provider_cadence_overrides[slot] && !packages.enabled[slot]) {
+      return invalid_arguments();
+    }
+  }
   if (daemon) {
     try {
-      statwell::run_daemon(
-          {.probes = options, .runtime_directory = runtime_directory, .cadences = cadences});
+      statwell::run_daemon({.probes = options,
+                            .runtime_directory = runtime_directory,
+                            .cadences = cadences,
+                            .packages = packages});
       return 0;
     } catch (const std::exception &error) {
       std::cerr << "statwell: daemon failed: " << error.what() << '\n';
@@ -80,8 +122,7 @@ int run_service(int argc, char **argv, bool daemon) {
     return 1;
   } else {
     options.selected.fill(true);
-    std::cout << statwell::render_snapshot(
-        statwell::make_oneshot_snapshot(statwell::sample(options), cadences));
+    std::cout << statwell::cli::direct_snapshot(options, cadences, packages);
   }
   if (!std::cout.flush()) {
     std::cerr << "statwell: cannot write snapshot\n";

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "package_provider.hpp"
 #include "statwell/sample.hpp"
 
 #include <cstddef>
@@ -13,16 +14,6 @@
 
 namespace statwell {
 inline constexpr std::size_t snapshot_max_bytes = 128 * 1'024;
-
-struct PackageCounts {
-  struct Breakdown {
-    std::uint32_t formulae;
-    std::uint32_t casks;
-  };
-
-  std::uint32_t total;
-  std::optional<Breakdown> breakdown;
-};
 
 using SnapshotValue = std::variant<MetricValue, PackageCounts>;
 
