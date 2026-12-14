@@ -1,4 +1,5 @@
 #include "daemon.hpp"
+#include "provider_refresh.hpp"
 #include "sample_cli.hpp"
 #include "snapshot_store.hpp"
 #include "statwell/sample.hpp"
@@ -130,11 +131,53 @@ int run_service(int argc, char **argv, bool daemon) {
   }
   return 0;
 }
+int run_refresh(int argc, char **argv) {
+  std::optional<statwell::PackageProvider> provider;
+  std::string_view runtime_directory;
+  int index = 2;
+  while (index < argc) {
+    const std::string_view option = argv[index++];
+    if (option == "--help" || option == "-h") {
+      statwell::cli::write_usage(std::cout);
+      return 0;
+    }
+    if (index == argc) {
+      return invalid_arguments();
+    }
+
+    const std::string_view value = argv[index++];
+    if (option == "--provider") {
+      const auto requested = statwell::parse_package_provider(value);
+      if (!requested || (provider && provider != requested)) {
+        return invalid_arguments();
+      }
+      provider = requested;
+    } else if (option == "--runtime-dir" && !value.empty()) {
+      runtime_directory = value;
+    } else {
+      return invalid_arguments();
+    }
+  }
+  if (!provider) {
+    return invalid_arguments();
+  }
+  try {
+    statwell::request_provider_refresh(runtime_directory, *provider);
+  } catch (const std::runtime_error &error) {
+    std::cerr << "statwell: cannot queue refresh: " << error.what() << '\n';
+    return 1;
+  }
+  return 0;
+}
+
 } // namespace
 
 int main(int argc, char **argv) try {
   if (argc > 1) {
     const std::string_view command = argv[1];
+    if (command == "refresh") {
+      return run_refresh(argc, argv);
+    }
     if (command == "daemon" || command == "snapshot") {
       return run_service(argc, argv, command == "daemon");
     }

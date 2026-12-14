@@ -13,6 +13,19 @@ struct CachedSnapshot {
   DecodedSnapshot decoded;
 };
 
+/// Own the validated publication and handles for checking its publisher across operations.
+struct PinnedSnapshot {
+  CachedSnapshot cache;
+  detail::RuntimeFd directory;
+  detail::RuntimeFd lease;
+
+  /// Check that the same lease is held and a publication still exists. Its contents may change.
+  [[nodiscard]] bool active() const;
+};
+
+/// Return no value without a live publication. Invalid paths or snapshot data raise errors.
+[[nodiscard]] std::optional<PinnedSnapshot> pin_cached_snapshot(std::string_view runtime_dir = {});
+
 // An empty result means there is no active publication. Invalid paths and files raise errors.
 [[nodiscard]] std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir = {});
 

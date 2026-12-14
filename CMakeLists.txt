@@ -33,7 +33,7 @@ add_library(statwell_protocol STATIC
   src/snapshot_decode.cpp
   src/snapshot_store.cpp)
 target_link_libraries(statwell_protocol PUBLIC StatWell::statwell_core PRIVATE nlohmann_json::nlohmann_json)
-add_library(statwell_daemon STATIC src/daemon.cpp src/daemon_packages.cpp)
+add_library(statwell_daemon STATIC src/daemon.cpp src/daemon_packages.cpp src/provider_refresh.cpp)
 target_link_libraries(statwell_daemon PUBLIC statwell_protocol PRIVATE Threads::Threads)
 add_executable(statwell src/main.cpp src/sample_cli.cpp src/sample_output.cpp)
 target_compile_definitions(statwell PRIVATE STATWELL_VERSION="${PROJECT_VERSION}")
@@ -75,14 +75,18 @@ if(BUILD_TESTING)
     target_compile_options(${contract}_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
     add_test(NAME ${contract} COMMAND ${contract}_test)
   endforeach()
-  add_executable(daemon_packages_test tests/daemon_packages.cpp)
-  target_include_directories(daemon_packages_test PRIVATE src)
-  target_link_libraries(daemon_packages_test PRIVATE statwell_daemon)
-  target_compile_options(daemon_packages_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
-  add_test(NAME daemon_packages COMMAND daemon_packages_test)
+  foreach(contract daemon_packages provider_refresh)
+    add_executable(${contract}_test tests/${contract}.cpp)
+    target_include_directories(${contract}_test PRIVATE src)
+    target_link_libraries(${contract}_test PRIVATE statwell_daemon)
+    target_compile_options(${contract}_test PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    add_test(NAME ${contract} COMMAND ${contract}_test)
+  endforeach()
   add_test(NAME daemon_provider_cli COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/daemon_provider_cli.py" "$<TARGET_FILE:statwell>")
-  set_tests_properties(daemon_packages daemon_provider_cli PROPERTIES TIMEOUT 30)
+  add_test(NAME refresh_cli COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/refresh_cli.py" "$<TARGET_FILE:statwell>")
+  set_tests_properties(daemon_packages daemon_provider_cli provider_refresh refresh_cli PROPERTIES TIMEOUT 30)
   add_test(NAME cadence_cli COMMAND "${Python3_EXECUTABLE}"
     "${CMAKE_CURRENT_SOURCE_DIR}/tests/cadence_cli.py" "$<TARGET_FILE:statwell>")
   add_test(NAME daemon_cli COMMAND "${Python3_EXECUTABLE}"

@@ -1,4 +1,5 @@
 #include "daemon.hpp"
+#include "provider_refresh.hpp"
 
 #include "cadence.hpp"
 #include "daemon_packages.hpp"
@@ -8,6 +9,8 @@
 
 #include <algorithm>
 #include <atomic>
+#include <iostream>
+#include <stdexcept>
 #include <thread>
 
 namespace statwell {
@@ -66,6 +69,7 @@ void run_daemon(const DaemonOptions &options) {
   snapshot.instance_id = snapshot_instance_id();
   DaemonPackages packages(options.packages);
   packages.attach(snapshot);
+  std::array<bool, package_providers.size()> refresh_errors{};
   std::array<Clock::time_point, metric_count> next{};
   next.fill(Clock::now());
   while (stop_requested == 0) {
@@ -86,6 +90,24 @@ void run_daemon(const DaemonOptions &options) {
     }
     if (stop_requested != 0) {
       break;
+    }
+    for (const auto provider : package_providers) {
+      const auto index = provider_index(provider);
+      if (!options.packages.enabled[index]) {
+        continue;
+      }
+      try {
+        if (consume_provider_refresh(store.directory_fd(), provider, snapshot.instance_id)) {
+          (void)packages.request(provider);
+        }
+        refresh_errors[index] = false;
+      } catch (const std::runtime_error &error) {
+        if (!refresh_errors[index]) {
+          std::cerr << "statwell: cannot consume refresh request for " << provider_name(provider)
+                    << ": " << error.what() << '\n';
+        }
+        refresh_errors[index] = true;
+      }
     }
     changed |= packages.tick(snapshot, Clock::now());
     if (changed) {

@@ -78,6 +78,14 @@ A running check sets `refreshing` to true. Before the first completion the recor
 
 For a direct `statwell snapshot`, selected providers run concurrently once. System sampling follows the package checks so that slow commands do not make those readings stale before delivery. An active publisher supplies its own provider selection unchanged. Neither a cache hit nor a `--cached-only` miss launches a check. Both commands accept `--homebrew-bin PATH`, `--checkupdates-bin PATH` and `--package-timeout-ms N` with the same deadlines as `sample`. Use trusted absolute paths.
 
+## Refreshing a Provider
+
+Run `statwell refresh --provider homebrew` or `statwell refresh --provider pacman` to queue a check on a running daemon that publishes that provider. If the daemon uses a custom runtime directory, pass the same `--runtime-dir PATH`. The client never launches a package command.
+
+Exit status 0 with empty stdout means the request was queued or coalesced with an existing request. Check the provider sequence in `statwell snapshot --cached-only` for progress. A check already in flight can have one pending follow-up. Requests belong to one daemon instance and do not carry over after a restart. An absent daemon, disabled provider or queue error returns 1 with a diagnostic. Invalid arguments return 2.
+
+The daemon reserves `refresh.<provider>.<instance>` in the runtime directory. At startup, the exclusive owner removes abandoned empty request files with generated instance names. Keep unrelated files outside this directory.
+
 ## Artwork
 
 The [vector artwork](assets/brand/statwell.svg) contains the original mark and a wordmark drawn with paths. The macOS icon uses only the mark. Its 16 and 32 pixel standard representations use planar ARGB for native decoding. The remaining standard and high-resolution representations use PNG.

@@ -1,5 +1,6 @@
 #include "snapshot_store.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cerrno>
@@ -221,6 +222,34 @@ bool is_pending_entry(std::string_view name) {
          numeric(name.substr(separator + 1));
 }
 
+// Only reserve names containing the three hexadecimal fields emitted by snapshot_instance_id.
+bool is_abandoned_refresh(int directory, const char *entry) {
+  std::string_view name(entry);
+  if (!name.starts_with("refresh.")) {
+    return false;
+  }
+  name.remove_prefix(std::string_view("refresh.").size());
+  const auto separator = name.find('.');
+  if (separator == std::string_view::npos || !parse_package_provider(name.substr(0, separator))) {
+    return false;
+  }
+  name.remove_prefix(separator + 1);
+  if (name.empty() || name.size() > 128 || name.front() == '-' || name.back() == '-' ||
+      name.contains("--") || std::ranges::count(name, '-') != 2 ||
+      name.find_first_not_of("0123456789abcdef-") != std::string_view::npos) {
+    return false;
+  }
+  struct stat metadata{};
+  if (::fstatat(directory, entry, &metadata, AT_SYMLINK_NOFOLLOW) != 0) {
+    if (errno == ENOENT) {
+      return false;
+    }
+    fail_runtime_operation("inspect abandoned refresh request", errno);
+  }
+  return S_ISREG(metadata.st_mode) && metadata.st_uid == ::geteuid() &&
+         (metadata.st_mode & 07777U) == 0600 && metadata.st_nlink == 1 && metadata.st_size == 0;
+}
+
 void clear_abandoned_entries(int directory) {
   const int fd = ::openat(directory, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
   if (fd < 0) {
@@ -242,7 +271,8 @@ void clear_abandoned_entries(int directory) {
       }
       return;
     }
-    if (is_pending_entry(entry->d_name) && ::unlinkat(directory, entry->d_name, 0) != 0) {
+    if ((is_pending_entry(entry->d_name) || is_abandoned_refresh(directory, entry->d_name)) &&
+        ::unlinkat(directory, entry->d_name, 0) != 0 && errno != ENOENT) {
       fail_runtime_operation("remove abandoned runtime entry", errno);
     }
   }
@@ -259,13 +289,27 @@ void clear_snapshot(int directory) {
 }
 } // namespace
 
-std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir) {
-  const auto directory = open_directory(runtime_dir, DirectoryMode::existing);
+bool PinnedSnapshot::active() const {
+  if (!daemon_active(directory, lease.get())) {
+    return false;
+  }
+  struct stat published{};
+  if (::fstatat(directory.get(), snapshot_name, &published, AT_SYMLINK_NOFOLLOW) == 0) {
+    return S_ISREG(published.st_mode);
+  }
+  if (errno == ENOENT) {
+    return false;
+  }
+  fail_runtime_operation("recheck snapshot publication", errno);
+}
+
+std::optional<PinnedSnapshot> pin_cached_snapshot(std::string_view runtime_dir) {
+  auto directory = open_directory(runtime_dir, DirectoryMode::existing);
   if (directory.get() < 0) {
     return std::nullopt;
   }
 
-  const RuntimeFd lock(::openat(directory.get(), lock_name, O_RDONLY | entry_flags));
+  RuntimeFd lock(::openat(directory.get(), lock_name, O_RDONLY | entry_flags));
   if (lock.get() < 0) {
     if (errno == ENOENT) {
       return std::nullopt;
@@ -291,7 +335,16 @@ std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir)
   if (!decoded) {
     throw std::runtime_error("snapshot schema is unsupported or invalid");
   }
-  return CachedSnapshot{std::move(content), std::move(*decoded)};
+  return PinnedSnapshot{CachedSnapshot{std::move(content), std::move(*decoded)},
+                        std::move(directory), std::move(lock)};
+}
+
+std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir) {
+  auto pinned = pin_cached_snapshot(runtime_dir);
+  if (!pinned) {
+    return std::nullopt;
+  }
+  return std::move(pinned->cache);
 }
 
 SnapshotStore::SnapshotStore(std::string_view runtime_dir)
