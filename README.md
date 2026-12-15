@@ -105,3 +105,7 @@ Watch sends changes in instance, metric sequence, refresh state or freshness. It
 The [vector artwork](assets/brand/statwell.svg) contains the original mark and a wordmark drawn with paths. The macOS icon uses only the mark. Its 16 and 32 pixel standard representations use planar ARGB for native decoding. The remaining standard and high-resolution representations use PNG.
 
 To regenerate the icon, run `python3 tools/render-brand.py assets/brand/statwell.svg assets/brand/statwell.icns`. The checked-in file was rendered with `rsvg-convert` from librsvg 2.63.4, Cairo 1.18.6 and ImageMagick 7.1.2-38. Building and testing StatWell does not require these rendering tools.
+
+## License
+
+StatWell is distributed under the [MIT License](LICENSE).
