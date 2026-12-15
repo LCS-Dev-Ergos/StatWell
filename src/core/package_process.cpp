@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/package_process.cpp
+ * @file src/core/package_process.cpp
  * @brief Runs provider commands with bounded output, cancellation and process cleanup.
  */
 //===------------------------------------------------------------------------------------------===//

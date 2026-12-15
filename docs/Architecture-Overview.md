@@ -69,7 +69,7 @@ The [CMake target definitions](../CMakeLists.txt) establish the dependency bound
 
 | Target | Responsibility | Source entry points |
 | --- | --- | --- |
-| `statwell_core` | Native probes, system batches, package parsers and controlled execution of external commands. | [Sampling](../src/sample.cpp), [providers](../src/packages.cpp), [process runner](../src/package_process.cpp) |
+| `statwell_core` | Native probes, system batches, package parsers and controlled execution of external commands. | [Sampling](../src/core/sample.cpp), [providers](../src/core/packages.cpp), [process runner](../src/core/package_process.cpp) |
 | `statwell_protocol` | Encode and validate snapshots, resolve runtime directories and publish through atomic replacement. | [Encoder](../src/snapshot.cpp), [decoder](../src/snapshot_decode.cpp), [store](../src/snapshot_store.cpp) |
 | `statwell_daemon` | Schedule native readings, coordinate provider workers and consume refresh requests. | [Publisher](../src/daemon.cpp), [workers](../src/daemon_packages.cpp), [refresh](../src/provider_refresh.cpp) |
 | `statwell_watch` | Track delivery state and encode messages for the macOS transport. | [Projection](../src/watch/watch_state.cpp), [transport](../src/watch/sketchybar_mach.cpp) |

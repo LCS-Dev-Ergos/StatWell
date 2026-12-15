@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/sample_sources.hpp
+ * @file src/core/sample_sources.hpp
  * @brief Declares injectable probes and clocks for one-shot metric sampling.
  */
 //===------------------------------------------------------------------------------------------===//

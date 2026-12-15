@@ -5,7 +5,7 @@
  */
 //===------------------------------------------------------------------------------------------===//
 
-#include "sample_sources.hpp"
+#include "core/sample_sources.hpp"
 
 #include <array>
 #include <cstdlib>

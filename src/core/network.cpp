@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/network.cpp
+ * @file src/core/network.cpp
  * @brief Reads native interface byte counters and derives receive and transmit rates.
  */
 //===------------------------------------------------------------------------------------------===//

@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/sample.cpp
+ * @file src/core/sample.cpp
  * @brief Collects selected metrics and shares a counter interval for CPU and network.
  */
 //===------------------------------------------------------------------------------------------===//

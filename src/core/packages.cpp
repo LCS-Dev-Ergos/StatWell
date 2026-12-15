@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/packages.cpp
+ * @file src/core/packages.cpp
  * @brief Runs package update checks and parses Homebrew JSON and Pacman rows.
  */
 //===------------------------------------------------------------------------------------------===//

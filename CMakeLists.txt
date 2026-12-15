@@ -37,15 +37,15 @@ if(NOT STATWELL_HAS_REQUIRED_LIBRARY)
 endif()
 
 add_library(statwell_core STATIC
-  src/battery.cpp
-  src/cpu.cpp
-  src/disk.cpp
-  src/load.cpp
-  src/memory.cpp
-  src/network.cpp
-  src/packages.cpp
-  src/package_process.cpp
-  src/sample.cpp)
+  src/core/battery.cpp
+  src/core/cpu.cpp
+  src/core/disk.cpp
+  src/core/load.cpp
+  src/core/memory.cpp
+  src/core/network.cpp
+  src/core/packages.cpp
+  src/core/package_process.cpp
+  src/core/sample.cpp)
 target_link_libraries(statwell_core PRIVATE Threads::Threads)
 add_library(StatWell::statwell_core ALIAS statwell_core)
 target_include_directories(statwell_core PUBLIC include)

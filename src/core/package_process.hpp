@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/package_process.hpp
+ * @file src/core/package_process.hpp
  * @brief Declares the provider command runner and its process outcomes.
  */
 //===------------------------------------------------------------------------------------------===//
