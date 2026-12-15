@@ -8,7 +8,8 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/builds/${presetName}",
       "cacheVariables": {
-        "BUILD_TESTING": "ON"
+        "BUILD_TESTING": "ON",
+        "STATWELL_SANITIZER": "none"
       }
     },
     {
@@ -25,12 +26,24 @@
       "name": "relwithdebinfo",
       "inherits": "base",
       "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "asan-ubsan",
+      "inherits": "debug",
+      "cacheVariables": { "STATWELL_SANITIZER": "asan-ubsan" }
+    },
+    {
+      "name": "tsan",
+      "inherits": "debug",
+      "cacheVariables": { "STATWELL_SANITIZER": "tsan" }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" },
-    { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo" }
+    { "name": "relwithdebinfo", "configurePreset": "relwithdebinfo" },
+    { "name": "asan-ubsan", "configurePreset": "asan-ubsan" },
+    { "name": "tsan", "configurePreset": "tsan" }
   ],
   "testPresets": [
     {
@@ -41,6 +54,21 @@
     },
     { "name": "debug", "inherits": "tests", "configurePreset": "debug" },
     { "name": "release", "inherits": "tests", "configurePreset": "release" },
-    { "name": "relwithdebinfo", "inherits": "tests", "configurePreset": "relwithdebinfo" }
+    { "name": "relwithdebinfo", "inherits": "tests", "configurePreset": "relwithdebinfo" },
+    {
+      "name": "asan-ubsan",
+      "inherits": "tests",
+      "configurePreset": "asan-ubsan",
+      "environment": {
+        "ASAN_OPTIONS": "halt_on_error=1",
+        "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+      }
+    },
+    {
+      "name": "tsan",
+      "inherits": "tests",
+      "configurePreset": "tsan",
+      "environment": { "TSAN_OPTIONS": "halt_on_error=1" }
+    }
   ]
 }

@@ -15,6 +15,8 @@ Run each command from the checkout root. Use the same preset name to configure, 
 | `debug` | `builds/debug/` | Development and static analysis |
 | `release` | `builds/release/` | Optimized binaries and timing comparisons |
 | `relwithdebinfo` | `builds/relwithdebinfo/` | Optimized binaries with debug information |
+| `asan-ubsan` | `builds/asan-ubsan/` | Debug with memory access and undefined behavior checks |
+| `tsan` | `builds/tsan/` | Debug with data race detection |
 
 ```sh
 cmake --preset relwithdebinfo
@@ -25,6 +27,24 @@ ctest --preset relwithdebinfo
 List the available profiles with `cmake --list-presets=all`. To migrate from `build/`, configure a fresh preset and update any editor or script paths. Leave old caches in place until you have checked their contents. CMake caches contain absolute paths.
 
 For a separate build without tests or Python, use `cmake -S . -B builds/minimal -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF` followed by `cmake --build builds/minimal`.
+
+## Run the Sanitizers
+
+Use a compiler and standard library with the corresponding sanitizer runtime. Configure and run each suite separately. The test presets stop an affected process on its first sanitizer error and print failing test output.
+
+```sh
+cmake --preset asan-ubsan
+cmake --build --preset asan-ubsan
+ctest --preset asan-ubsan
+
+cmake --preset tsan
+cmake --build --preset tsan
+ctest --preset tsan
+```
+
+The [sanitizer configuration](../cmake/Sanitizers.cmake) checks compiler instrumentation macros and links a probe against the selected runtime. A driver that silently drops address or thread instrumentation fails this check. A successful configuration does not guarantee that the host can run it. Check test output for runtime initialization failures. Leak detection depends on the platform and runtime. The presets do not force it on.
+
+For custom build trees, set `STATWELL_SANITIZER` to `none` (the default), `asan-ubsan` or `tsan`. Use a separate directory for each mode and avoid adding sanitizer flags through the environment. The ordinary profiles select `none` explicitly.
 
 ## Run the Full Check
 

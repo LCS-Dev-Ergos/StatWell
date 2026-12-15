@@ -21,11 +21,17 @@ if(PROJECT_IS_TOP_LEVEL)
 endif()
 find_package(Threads REQUIRED)
 include(cmake/Requirements.cmake)
+include(cmake/Sanitizers.cmake)
 include(cmake/Json.cmake)
 
 function(statwell_configure_target target)
   set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  if(NOT STATWELL_SANITIZER STREQUAL "none")
+    target_compile_options(${target} PRIVATE "${statwell_sanitize_flag}" -fno-omit-frame-pointer)
+    # Consumers of instrumented static libraries must also link the runtime.
+    target_link_options(${target} PUBLIC "${statwell_sanitize_flag}")
+  endif()
 endfunction()
 
 # ------------------------------- Core Library ------------------------------- #

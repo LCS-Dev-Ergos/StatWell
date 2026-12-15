@@ -32,7 +32,8 @@ class Cadence(unittest.TestCase):
                 self.assertEqual(self.snapshot("--cadence", option).returncode, 2)
 
     def test_independent_publication_after_resume(self):
-        command = [BINARY, "daemon", "--runtime-dir", self.runtime, "--cadence", "load=100",
+        period_ms = 100
+        command = [BINARY, "daemon", "--runtime-dir", self.runtime, "--cadence", f"load={period_ms}",
                    "--cadence", "cpu=3600000"]
         proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
@@ -65,9 +66,15 @@ class Cadence(unittest.TestCase):
             paused = json.loads(self.snapshot("--cached-only").stdout)["metrics"]["load"]["sequence"]
             time.sleep(0.5)
             self.assertEqual(json.loads(self.snapshot("--cached-only").stdout)["metrics"]["load"]["sequence"], paused)
+            start = time.monotonic_ns()
             proc.send_signal(signal.SIGCONT)
+            # Allow time for a catch-up burst to show up even with a fast reader.
+            time.sleep(period_ms / 1000)
             resumed = read_after(paused)
-            self.assertLessEqual(resumed["load"]["sequence"] - paused, 2)
+            # A publication may be in flight at SIGSTOP. Count one overdue read
+            # plus the full periods elapsed while the reader starts and runs.
+            periods = (time.monotonic_ns() - start) // (period_ms * 1_000_000)
+            self.assertLessEqual(resumed["load"]["sequence"] - paused, 2 + periods)
             self.assertEqual(resumed["load"]["max_age_ms"], 300)
         finally:
             proc.kill()
