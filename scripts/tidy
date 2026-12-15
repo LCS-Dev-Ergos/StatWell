@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(python3 -c '
+import re, sys
+from pathlib import Path
+print(re.escape(str(Path(sys.argv[1]).resolve().parents[1])))
+' "$0")
+exec clang-tidy --header-filter="^${root}/(include/statwell|src)/" "$@"

@@ -8,6 +8,8 @@ Use CMake 3.25 or newer and a C++23 compiler and standard library that support `
 
 For `./scripts/check`, install Ninja, Python 3.9 or newer, clang-tidy and the exact clang-format version in [tools/clang-format.version](tools/clang-format.version). Run the script from the checkout root to build, lint and run the tests.
 
+To lint a single translation unit after configuration, run `./scripts/tidy -p build src/main.cpp` from the checkout root. Like `./scripts/check`, this reports header diagnostics under `include/statwell/` and `src/` in this checkout. Running clang-tidy directly uses a path pattern that can also match similarly named directories in dependencies.
+
 CMake uses an installed nlohmann/json 3.12.0 package when available. Otherwise it downloads the matching release archive and verifies its SHA-256 digest. The public C++ headers are independent of this dependency.
 
 ```sh

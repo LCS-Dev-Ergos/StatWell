@@ -8,5 +8,6 @@ esac
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 clang-format --dry-run --Werror include/statwell/*.hpp src/*.hpp src/*.cpp tests/*.cpp
-clang-tidy -p build src/*.cpp tests/*.cpp
+python3 tests/tidy_headers.py
+./scripts/tidy -p build src/*.cpp tests/*.cpp
 ctest --test-dir build --output-on-failure
