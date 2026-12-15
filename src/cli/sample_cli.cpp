@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/sample_cli.cpp
+ * @file src/cli/sample_cli.cpp
  * @brief Parses sample options and runs one-shot system and package checks.
  */
 //===------------------------------------------------------------------------------------------===//

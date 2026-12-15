@@ -67,7 +67,7 @@ target_link_libraries(statwell_daemon PUBLIC statwell_protocol PRIVATE Threads::
 add_library(statwell_watch STATIC src/watch/sketchybar_mach.cpp src/watch/watch_state.cpp)
 target_include_directories(statwell_watch PRIVATE src)
 target_link_libraries(statwell_watch PUBLIC statwell_protocol)
-add_executable(statwell src/main.cpp src/sample_cli.cpp src/sample_output.cpp src/watch.cpp)
+add_executable(statwell src/cli/main.cpp src/cli/sample_cli.cpp src/cli/sample_output.cpp src/cli/watch.cpp)
 target_include_directories(statwell PRIVATE src)
 target_compile_definitions(statwell PRIVATE STATWELL_VERSION="${PROJECT_VERSION}")
 target_link_libraries(statwell PRIVATE statwell_daemon statwell_watch Threads::Threads)

@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/sample_output.cpp
+ * @file src/cli/sample_output.cpp
  * @brief Renders one-shot readings and probe errors as JSON or key/value output.
  */
 //===------------------------------------------------------------------------------------------===//

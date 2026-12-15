@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/sample_output.hpp
+ * @file src/cli/sample_output.hpp
  * @brief Declares one-shot output writers and optional package readings.
  */
 //===------------------------------------------------------------------------------------------===//

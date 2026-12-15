@@ -21,7 +21,7 @@ python3 -m pip install --only-binary=:all: "clang-format==$(cat tools/clang-form
 
 [The check script](../scripts/check) verifies the formatter version, builds Debug with Ninja, checks formatting, tests the header filter, runs clang-tidy and invokes CTest. Formatting covers all `.cpp` and `.hpp` files under `include/statwell/`, `src/` and `tests/`, including nested directories. The analysis runs on every `.cpp` file under `src/` and `tests/`. The [header filter test](../tests/tidy_headers.py) runs separately from CTest.
 
-For a focused analysis after configuring the build, run `./scripts/tidy -p build src/main.cpp`. The wrapper limits header diagnostics to the checkout's `include/statwell/` and `src/` trees. Plain clang-tidy and editors use the fallback in [.clang-tidy](../.clang-tidy), which can also match similarly named directories in dependencies. If clang-tidy 20 suppresses header diagnostics when invoked from the checkout root, use `./scripts/tidy` or pass `--config-file=.clang-tidy` explicitly.
+For a focused analysis after configuring the build, run `./scripts/tidy -p build src/cli/main.cpp`. The wrapper limits header diagnostics to the checkout's `include/statwell/` and `src/` trees. Plain clang-tidy and editors use the fallback in [.clang-tidy](../.clang-tidy), which can also match similarly named directories in dependencies. If clang-tidy 20 suppresses header diagnostics when invoked from the checkout root, use `./scripts/tidy` or pass `--config-file=.clang-tidy` explicitly.
 
 ## Investigate a Failure
 

@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/sample_cli.hpp
+ * @file src/cli/sample_cli.hpp
  * @brief Declares sample command handling and one-shot snapshot construction.
  */
 //===------------------------------------------------------------------------------------------===//
