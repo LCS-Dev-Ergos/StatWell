@@ -33,10 +33,10 @@ void expect(bool condition, std::string_view message) {
   }
 }
 
-template <class Operation> void expect_rejected(const Operation &operation, std::string_view what) {
+template <class Operation> void expect_rejected(const Operation& operation, std::string_view what) {
   try {
     operation();
-  } catch (const std::runtime_error &) {
+  } catch (const std::runtime_error&) {
     return;
   }
   throw std::runtime_error(std::string(what));
@@ -46,13 +46,13 @@ class Fixture {
 public:
   Fixture() {
     std::string prefix = "/tmp/statwell-refresh.XXXXXX";
-    const auto *created = ::mkdtemp(prefix.data());
+    const auto* created = ::mkdtemp(prefix.data());
     expect(created != nullptr, "Could not create refresh fixture");
     root = created;
   }
 
-  Fixture(const Fixture &) = delete;
-  Fixture &operator=(const Fixture &) = delete;
+  Fixture(const Fixture&) = delete;
+  Fixture& operator=(const Fixture&) = delete;
 
   ~Fixture() {
     std::error_code ignored;
@@ -68,7 +68,7 @@ statwell::Snapshot sample_snapshot() {
   return statwell::make_oneshot_snapshot({now.count(), {}});
 }
 
-void check_refresh_files(const fs::path &root) {
+void check_refresh_files(const fs::path& root) {
   const auto runtime = root / "refresh";
   const auto path = runtime.string();
   expect_rejected([&] { statwell::request_provider_refresh(path, PackageProvider::homebrew); },
@@ -160,7 +160,7 @@ void check_refresh_files(const fs::path &root) {
          "The successor can acknowledge and consume a refresh of its own");
 }
 
-void check_pending_coalescence(const fs::path &root) {
+void check_pending_coalescence(const fs::path& root) {
   using Clock = std::chrono::steady_clock;
   const auto script = root / "brew-wait";
   {
@@ -196,11 +196,11 @@ printf '%s\n' '{"formulae":[],"casks":[]}'
 
   const auto deadline = Clock::now() + 3s;
   const auto index = statwell::provider_index(PackageProvider::homebrew);
-  const auto &selected = snapshot.package_metrics[index];
+  const auto& selected = snapshot.package_metrics[index];
   if (!selected) {
     throw std::runtime_error("The enabled provider lacks a snapshot record");
   }
-  const auto &record = *selected;
+  const auto& record = *selected;
   while (record.attempt.sequence < 2) {
     expect(Clock::now() < deadline, "The coalesced follow-up did not complete");
     (void)providers.tick(snapshot, Clock::now());
@@ -223,7 +223,7 @@ int main() try {
   const Fixture fixture;
   check_refresh_files(fixture.root);
   check_pending_coalescence(fixture.root);
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
   return EXIT_FAILURE;
 }

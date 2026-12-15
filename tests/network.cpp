@@ -33,7 +33,7 @@ void expect(bool condition, std::string_view description) {
 }
 
 template <class T>
-bool has_error(const statwell::Result<T> &result, ErrorCode code, int native_code = 0) {
+bool has_error(const statwell::Result<T>& result, ErrorCode code, int native_code = 0) {
   return !result && result.error().code == code && result.error().native_code == native_code;
 }
 
@@ -134,7 +134,7 @@ void check_native_counters() {
   expect(has_error(statwell::read_network_counters("zz-sw-missing"), ErrorCode::unavailable),
          "A missing interface reports unavailable");
 
-  ifaddrs *raw = nullptr;
+  ifaddrs* raw = nullptr;
   expect(getifaddrs(&raw) == 0, "The host can enumerate its interfaces");
   const std::unique_ptr<ifaddrs, decltype(&freeifaddrs)> interfaces(raw, freeifaddrs);
 #if defined(__APPLE__)
@@ -144,7 +144,7 @@ void check_native_counters() {
 #endif
   unsigned int highest_index = 0;
   std::string_view highest_name;
-  for (const auto *entry = interfaces.get(); entry != nullptr; entry = entry->ifa_next) {
+  for (const auto* entry = interfaces.get(); entry != nullptr; entry = entry->ifa_next) {
     if (entry->ifa_addr != nullptr && entry->ifa_name != nullptr &&
         entry->ifa_addr->sa_family == link_family && (entry->ifa_flags & IFF_UP) != 0) {
       const auto index = if_nametoindex(entry->ifa_name);
@@ -165,7 +165,7 @@ int main() try {
   check_probe_state();
   check_proc_parser();
   check_native_counters();
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
   return EXIT_FAILURE;
 }

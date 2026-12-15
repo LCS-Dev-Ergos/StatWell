@@ -46,7 +46,7 @@ struct MemoryPages {
 
 /// Builds byte counts from native page counts. Rejects zero capacity or page size,
 /// excessive purgeable pages, and used counts that would exceed physical capacity.
-[[nodiscard]] Result<MemorySample> derive_memory(const MemoryPages &pages,
+[[nodiscard]] Result<MemorySample> derive_memory(const MemoryPages& pages,
                                                  Pressure pressure) noexcept;
 /// Converts a native macOS pressure code to a portable level.
 [[nodiscard]] Pressure darwin_pressure(int level) noexcept;
@@ -58,6 +58,6 @@ struct LinuxMemoryRecords {
 };
 
 /// Reads MemTotal and MemAvailable in KiB. Invalid or absent pressure data produces unknown.
-[[nodiscard]] Result<MemorySample> parse_meminfo(const LinuxMemoryRecords &records) noexcept;
+[[nodiscard]] Result<MemorySample> parse_meminfo(const LinuxMemoryRecords& records) noexcept;
 } // namespace detail
 } // namespace statwell

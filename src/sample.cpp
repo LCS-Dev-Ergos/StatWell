@@ -41,7 +41,7 @@ std::int64_t unix_ms(std::chrono::system_clock::time_point time) noexcept {
 }
 
 template <class Read>
-auto measure(Measurement &measurement, const detail::SampleSources &sources, const Read &read) {
+auto measure(Measurement& measurement, const detail::SampleSources& sources, const Read& read) {
   const auto started = sources.measurement_time();
   auto result = read();
   measurement.finished = sources.measurement_time();
@@ -53,16 +53,16 @@ auto measure(Measurement &measurement, const detail::SampleSources &sources, con
 }
 
 template <class T>
-void append(std::vector<MetricReading> &readings, Metric metric, Result<T> result,
-            const Measurement &measurement) {
+void append(std::vector<MetricReading>& readings, Metric metric, Result<T> result,
+            const Measurement& measurement) {
   readings.push_back({metric,
                       std::move(result).transform([](T value) { return MetricValue{value}; }),
                       measurement.attempt});
 }
 
 template <class Read>
-void append_gauge(std::vector<MetricReading> &readings, Metric metric,
-                  const detail::SampleSources &sources, const Read &read) {
+void append_gauge(std::vector<MetricReading>& readings, Metric metric,
+                  const detail::SampleSources& sources, const Read& read) {
   Measurement measurement;
   auto result = measure(measurement, sources, read);
   append(readings, metric, std::move(result), measurement);
@@ -84,16 +84,16 @@ std::optional<Metric> parse_metric(std::string_view name) noexcept {
 }
 
 std::string default_disk_path() {
-  const char *const home = std::getenv("HOME");
+  const char* const home = std::getenv("HOME");
   return home != nullptr && *home != '\0' ? home : "/";
 }
 
-SampleBatch sample(const SampleOptions &options) {
+SampleBatch sample(const SampleOptions& options) {
   return detail::sample_with_sources(options, native_sources);
 }
 
-SampleBatch detail::sample_with_sources(const SampleOptions &options,
-                                        const SampleSources &sources) {
+SampleBatch detail::sample_with_sources(const SampleOptions& options,
+                                        const SampleSources& sources) {
   const auto selected = [&options](Metric metric) {
     return options.selected[metric_index(metric)];
   };
@@ -125,16 +125,16 @@ SampleBatch detail::sample_with_sources(const SampleOptions &options,
     sources.wait(options.interval);
   }
 
-  auto cpu = cpu_before.and_then([&](const CpuTicks &before) {
+  auto cpu = cpu_before.and_then([&](const CpuTicks& before) {
     return measure(cpu_measurement, sources, [&] {
       return sources.read_cpu().and_then(
-          [&before](const CpuTicks &after) { return derive_cpu(before, after); });
+          [&before](const CpuTicks& after) { return derive_cpu(before, after); });
     });
   });
-  auto network = network_before.and_then([&](const NetworkCounters &before) {
+  auto network = network_before.and_then([&](const NetworkCounters& before) {
     return measure(network_measurement, sources, [&] {
       return sources.read_network(options.interface_name)
-          .and_then([&](const NetworkCounters &after) {
+          .and_then([&](const NetworkCounters& after) {
             const auto finished = sources.measurement_time();
             return derive_network(before, after, finished - network_start);
           });

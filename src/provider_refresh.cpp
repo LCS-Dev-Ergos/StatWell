@@ -39,7 +39,7 @@ struct stat validate_request(int fd) {
   return metadata;
 }
 
-bool remove_current_request(int directory, const std::string &name, const struct stat &pinned) {
+bool remove_current_request(int directory, const std::string& name, const struct stat& pinned) {
   struct stat named{};
   if (::fstatat(directory, name.c_str(), &named, AT_SYMLINK_NOFOLLOW) != 0) {
     if (errno == ENOENT) {

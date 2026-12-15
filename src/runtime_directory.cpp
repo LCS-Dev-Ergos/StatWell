@@ -46,7 +46,7 @@ struct stat metadata_for(int fd) {
   return metadata;
 }
 
-bool same_inode(const struct stat &left, const struct stat &right) noexcept {
+bool same_inode(const struct stat& left, const struct stat& right) noexcept {
   return left.st_dev == right.st_dev && left.st_ino == right.st_ino;
 }
 
@@ -100,7 +100,7 @@ void validate_acl(int fd, AclScope scope) {
     }
     id_t identity{};
     int kind{};
-    if (::mbr_uuid_to_id(static_cast<const unsigned char *>(principal.get()), &identity, &kind) !=
+    if (::mbr_uuid_to_id(static_cast<const unsigned char*>(principal.get()), &identity, &kind) !=
             0 ||
         kind != ID_TYPE_UID || !trusted_owner(identity)) {
       throw std::runtime_error("runtime ACL grants access to an untrusted user or group");
@@ -150,8 +150,8 @@ RuntimeFd open_root() {
   return root;
 }
 
-void expand_alias(RuntimeFd &directory, const std::string &name, const struct stat &metadata,
-                  std::deque<std::string> &components) {
+void expand_alias(RuntimeFd& directory, const std::string& name, const struct stat& metadata,
+                  std::deque<std::string>& components) {
 #if defined(__APPLE__)
   RuntimeFd link(::openat(directory.get(), name.c_str(), O_RDONLY | O_SYMLINK | O_CLOEXEC));
 #else
@@ -200,7 +200,7 @@ void expand_alias(RuntimeFd &directory, const std::string &name, const struct st
 
 std::string default_runtime_directory() {
 #if defined(__APPLE__)
-  const char *base = std::getenv("TMPDIR");
+  const char* base = std::getenv("TMPDIR");
   std::array<char, 4'096> user_temp{};
   if (base == nullptr || *base == '\0') {
     const auto size = ::confstr(_CS_DARWIN_USER_TEMP_DIR, user_temp.data(), user_temp.size());
@@ -209,7 +209,7 @@ std::string default_runtime_directory() {
     }
   }
 #else
-  const char *base = std::getenv("XDG_RUNTIME_DIR");
+  const char* base = std::getenv("XDG_RUNTIME_DIR");
 #endif
   if (base == nullptr || *base == '\0') {
     base = "/tmp";
@@ -230,9 +230,9 @@ RuntimeFd::~RuntimeFd() {
   }
 }
 
-RuntimeFd::RuntimeFd(RuntimeFd &&other) noexcept : fd_(std::exchange(other.fd_, -1)) {}
+RuntimeFd::RuntimeFd(RuntimeFd&& other) noexcept : fd_(std::exchange(other.fd_, -1)) {}
 
-RuntimeFd &RuntimeFd::operator=(RuntimeFd &&other) noexcept {
+RuntimeFd& RuntimeFd::operator=(RuntimeFd&& other) noexcept {
   if (this != &other) {
     if (fd_ >= 0) {
       ::close(fd_);
@@ -244,7 +244,7 @@ RuntimeFd &RuntimeFd::operator=(RuntimeFd &&other) noexcept {
 
 int RuntimeFd::get() const noexcept { return fd_; }
 
-void fail_runtime_operation(const char *operation, int code) {
+void fail_runtime_operation(const char* operation, int code) {
   throw std::system_error(code, std::generic_category(), operation);
 }
 

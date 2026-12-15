@@ -34,7 +34,7 @@ struct CpuSample {
 [[nodiscard]] Result<CpuTicks> read_cpu_ticks() noexcept;
 /// Computes percentages using elapsed ticks, including idle ticks in the denominator.
 /// Returns unavailable if a counter decreased or no ticks elapsed.
-[[nodiscard]] Result<CpuSample> derive_cpu(const CpuTicks &before, const CpuTicks &after) noexcept;
+[[nodiscard]] Result<CpuSample> derive_cpu(const CpuTicks& before, const CpuTicks& after) noexcept;
 
 /// Maintains a baseline for a sequence of CPU readings. Serialize calls on each instance.
 class CpuProbe {
@@ -45,7 +45,7 @@ public:
   /// Copies successful counter readings into the baseline, including the first reading and
   /// readings with rollback or zero elapsed ticks. Those intervals report unavailable.
   /// A supplied error is returned unchanged and preserves the previous baseline.
-  [[nodiscard]] Result<CpuSample> observe(const Result<CpuTicks> &current) noexcept;
+  [[nodiscard]] Result<CpuSample> observe(const Result<CpuTicks>& current) noexcept;
 
 private:
   std::optional<CpuTicks> previous_;

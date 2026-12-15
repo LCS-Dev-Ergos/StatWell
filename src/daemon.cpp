@@ -36,7 +36,7 @@ std::int64_t unix_ms() {
 
 class SystemProbes {
 public:
-  explicit SystemProbes(const SampleOptions &options)
+  explicit SystemProbes(const SampleOptions& options)
       : disk_path_(options.disk_path), network_(options.interface_name) {}
 
   Result<MetricValue> read(Metric metric) {
@@ -67,7 +67,7 @@ private:
 
 } // namespace
 
-void run_daemon(const DaemonOptions &options) {
+void run_daemon(const DaemonOptions& options) {
   stop_requested = 0;
   const ForegroundSignals signals(request_stop);
   SnapshotStore store(options.runtime_directory);
@@ -86,7 +86,7 @@ void run_daemon(const DaemonOptions &options) {
       if (start >= next[index]) {
         auto result = probes.read(static_cast<Metric>(index));
         const auto finished = Clock::now();
-        auto &record = snapshot.metrics[index];
+        auto& record = snapshot.metrics[index];
         record.max_age_ms = max_age_ms(options.cadences[index]);
         const auto duration =
             std::chrono::duration_cast<std::chrono::microseconds>(finished - start);
@@ -108,7 +108,7 @@ void run_daemon(const DaemonOptions &options) {
           (void)packages.request(provider);
         }
         refresh_errors[index] = false;
-      } catch (const std::runtime_error &error) {
+      } catch (const std::runtime_error& error) {
         if (!refresh_errors[index]) {
           std::cerr << "statwell: cannot consume refresh request for " << provider_name(provider)
                     << ": " << error.what() << '\n';

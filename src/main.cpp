@@ -27,7 +27,7 @@ int invalid_arguments() {
   return 2;
 }
 
-int run_service(int argc, char **argv, bool daemon) {
+int run_service(int argc, char** argv, bool daemon) {
   statwell::SampleOptions options;
   std::string runtime_directory;
   auto cadences = statwell::default_cadences;
@@ -112,7 +112,7 @@ int run_service(int argc, char **argv, bool daemon) {
                             .cadences = cadences,
                             .packages = packages});
       return 0;
-    } catch (const std::exception &error) {
+    } catch (const std::exception& error) {
       std::cerr << "statwell: daemon failed: " << error.what() << '\n';
       return 1;
     }
@@ -121,7 +121,7 @@ int run_service(int argc, char **argv, bool daemon) {
   std::optional<statwell::CachedSnapshot> cached;
   try {
     cached = statwell::read_cached_snapshot(runtime_directory);
-  } catch (const std::runtime_error &error) {
+  } catch (const std::runtime_error& error) {
     std::cerr << "statwell: cannot read snapshot cache: " << error.what() << '\n';
     return 3;
   }
@@ -139,7 +139,7 @@ int run_service(int argc, char **argv, bool daemon) {
   }
   return 0;
 }
-int run_refresh(int argc, char **argv) {
+int run_refresh(int argc, char** argv) {
   std::optional<statwell::PackageProvider> provider;
   std::string_view runtime_directory;
   int index = 2;
@@ -171,7 +171,7 @@ int run_refresh(int argc, char **argv) {
   }
   try {
     statwell::request_provider_refresh(runtime_directory, *provider);
-  } catch (const std::runtime_error &error) {
+  } catch (const std::runtime_error& error) {
     std::cerr << "statwell: cannot queue refresh: " << error.what() << '\n';
     return 1;
   }
@@ -180,7 +180,7 @@ int run_refresh(int argc, char **argv) {
 
 } // namespace
 
-int main(int argc, char **argv) try {
+int main(int argc, char** argv) try {
   if (argc > 1) {
     const std::string_view command = argv[1];
     if (command == "watch") {
@@ -199,7 +199,7 @@ int main(int argc, char **argv) try {
     return 0;
   }
   return statwell::cli::run_sample_cli(argc, argv);
-} catch (const std::exception &) {
+} catch (const std::exception&) {
   std::cerr << "statwell: sampling failed\n";
   return 1;
 }

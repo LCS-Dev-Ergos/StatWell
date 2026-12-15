@@ -36,8 +36,8 @@ std::int64_t unix_ms() noexcept {
       .count();
 }
 
-int run_watch(std::string_view runtime_directory, const WatchSelection &selection) {
-  const char *configured_bar = std::getenv("BAR_NAME");
+int run_watch(std::string_view runtime_directory, const WatchSelection& selection) {
+  const char* configured_bar = std::getenv("BAR_NAME");
   const std::string_view bar = configured_bar != nullptr ? configured_bar : "sketchybar";
   if (!watch::valid_name(bar)) {
     return invalid_arguments();
@@ -68,7 +68,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection &selectio
     std::optional<CachedSnapshot> cached;
     try {
       cached = read_cached_snapshot(runtime_directory);
-    } catch (const std::exception &) {
+    } catch (const std::exception&) {
       report("snapshot read failed; waiting for recovery");
       std::this_thread::sleep_for(std::chrono::seconds{2});
       continue;
@@ -103,7 +103,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection &selectio
 #endif
 } // namespace
 
-int cli::run_watch_command(int argc, char **argv) {
+int cli::run_watch_command(int argc, char** argv) {
   std::string_view runtime_directory;
   WatchSelection selection;
   for (int index = 2; index < argc; ++index) {

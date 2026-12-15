@@ -43,12 +43,12 @@ DaemonPackages::DaemonPackages(PackageDaemonOptions options) : options_(std::mov
 }
 
 DaemonPackages::~DaemonPackages() {
-  for (auto &job : jobs_) {
+  for (auto& job : jobs_) {
     job.worker.request_stop();
   }
 }
 
-void DaemonPackages::attach(Snapshot &snapshot) const {
+void DaemonPackages::attach(Snapshot& snapshot) const {
   for (const auto provider : package_providers) {
     const auto index = provider_index(provider);
     if (options_.enabled[index]) {
@@ -57,13 +57,13 @@ void DaemonPackages::attach(Snapshot &snapshot) const {
   }
 }
 
-bool DaemonPackages::collect_started(Snapshot &snapshot) {
+bool DaemonPackages::collect_started(Snapshot& snapshot) {
   if (stopped_) {
     return false;
   }
   bool pending = false;
   for (const auto provider : package_providers) {
-    if (auto &metric = snapshot.package_metrics[provider_index(provider)]) {
+    if (auto& metric = snapshot.package_metrics[provider_index(provider)]) {
       (void)poll(provider, *metric);
       pending |= metric->refreshing;
     }
@@ -80,19 +80,19 @@ bool DaemonPackages::request(PackageProvider provider) noexcept {
   return true;
 }
 
-bool DaemonPackages::tick(Snapshot &snapshot, Clock::time_point now) {
+bool DaemonPackages::tick(Snapshot& snapshot, Clock::time_point now) {
   if (stopped_) {
     return false;
   }
   bool changed = false;
   for (const auto provider : package_providers) {
     const auto index = provider_index(provider);
-    auto &metric = snapshot.package_metrics[index];
+    auto& metric = snapshot.package_metrics[index];
     if (!metric) {
       continue;
     }
     changed |= poll(provider, *metric);
-    const auto &job = jobs_[index];
+    const auto& job = jobs_[index];
     if (!job.worker.joinable() && (job.requested || now >= job.next)) {
       start(provider, *metric);
       changed = true;
@@ -103,10 +103,10 @@ bool DaemonPackages::tick(Snapshot &snapshot, Clock::time_point now) {
 
 void DaemonPackages::stop() {
   stopped_ = true;
-  for (auto &job : jobs_) {
+  for (auto& job : jobs_) {
     job.worker.request_stop();
   }
-  for (auto &job : jobs_) {
+  for (auto& job : jobs_) {
     if (job.worker.joinable()) {
       job.worker.join();
     }
@@ -114,20 +114,20 @@ void DaemonPackages::stop() {
 }
 
 Result<PackageCounts> DaemonPackages::probe(PackageProvider provider,
-                                            const std::stop_token &stop) const {
+                                            const std::stop_token& stop) const {
   if (provider == PackageProvider::homebrew) {
     return sample_homebrew(options_.homebrew_bin, options_.timeout, stop)
-        .transform([](const HomebrewSample &value) {
+        .transform([](const HomebrewSample& value) {
           return PackageCounts{value.total, PackageCounts::Breakdown{value.formulae, value.casks}};
         });
   }
   return sample_pacman(options_.pacman_bin, options_.timeout, stop)
       .transform(
-          [](const PacmanSample &value) { return PackageCounts{value.total, std::nullopt}; });
+          [](const PacmanSample& value) { return PackageCounts{value.total, std::nullopt}; });
 }
 
-void DaemonPackages::start(PackageProvider provider, PackageSnapshotMetric &metric) {
-  auto &job = jobs_[provider_index(provider)];
+void DaemonPackages::start(PackageProvider provider, PackageSnapshotMetric& metric) {
+  auto& job = jobs_[provider_index(provider)];
   job.requested = false;
   const auto launch_started = Clock::now();
   const auto launch_failed = [&](int native_code) {
@@ -139,12 +139,12 @@ void DaemonPackages::start(PackageProvider provider, PackageSnapshotMetric &metr
             unix_ms(), elapsed});
   };
   try {
-    job.worker = std::jthread([this, provider, &job](const std::stop_token &stop) {
+    job.worker = std::jthread([this, provider, &job](const std::stop_token& stop) {
       const auto began = Clock::now();
       auto result = [&]() -> Result<PackageCounts> {
         try {
           return probe(provider, stop);
-        } catch (const std::bad_alloc &) {
+        } catch (const std::bad_alloc&) {
           return std::unexpected(ProbeError{ErrorCode::system_failure, ENOMEM});
         } catch (...) {
           return std::unexpected(ProbeError{ErrorCode::system_failure});
@@ -157,15 +157,15 @@ void DaemonPackages::start(PackageProvider provider, PackageSnapshotMetric &metr
       job.completed = Completion{std::move(result), finished, unix_ms(), duration};
     });
     metric.refreshing = true;
-  } catch (const std::system_error &error) {
+  } catch (const std::system_error& error) {
     launch_failed(error.code().value());
-  } catch (const std::bad_alloc &) {
+  } catch (const std::bad_alloc&) {
     launch_failed(ENOMEM);
   }
 }
 
-bool DaemonPackages::poll(PackageProvider provider, PackageSnapshotMetric &metric) {
-  auto &job = jobs_[provider_index(provider)];
+bool DaemonPackages::poll(PackageProvider provider, PackageSnapshotMetric& metric) {
+  auto& job = jobs_[provider_index(provider)];
   std::optional<Completion> completed;
   {
     const std::lock_guard guard(job.mutex);
@@ -181,10 +181,10 @@ bool DaemonPackages::poll(PackageProvider provider, PackageSnapshotMetric &metri
   return true;
 }
 
-void DaemonPackages::finish(PackageProvider provider, PackageSnapshotMetric &metric,
+void DaemonPackages::finish(PackageProvider provider, PackageSnapshotMetric& metric,
                             Completion completed) {
   const auto index = provider_index(provider);
-  auto &job = jobs_[index];
+  auto& job = jobs_[index];
   metric.record_attempt(
       {metric.attempt.sequence + 1, completed.completed_at_unix_ms, completed.duration_us},
       completed.result);

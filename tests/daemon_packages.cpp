@@ -42,20 +42,20 @@ class Fixture {
 public:
   Fixture() {
     std::string prefix = "/tmp/statwell-providers.XXXXXX";
-    const auto *created = ::mkdtemp(prefix.data());
+    const auto* created = ::mkdtemp(prefix.data());
     expect(created != nullptr, "Could not create package daemon test fixture");
     root = created;
   }
 
-  Fixture(const Fixture &) = delete;
-  Fixture &operator=(const Fixture &) = delete;
+  Fixture(const Fixture&) = delete;
+  Fixture& operator=(const Fixture&) = delete;
 
   ~Fixture() {
     std::error_code ignored;
     fs::remove_all(root, ignored);
   }
 
-  fs::path script(const fs::path &name, std::string_view text) const {
+  fs::path script(const fs::path& name, std::string_view text) const {
     const auto file = root / name;
     {
       std::ofstream out(file);
@@ -69,7 +69,7 @@ public:
   fs::path root;
 };
 
-template <class Predicate> void wait_for(const Predicate &condition) {
+template <class Predicate> void wait_for(const Predicate& condition) {
   const auto deadline = Clock::now() + 3s;
   while (!condition()) {
     expect(Clock::now() < deadline, "Provider test timed out");
@@ -83,7 +83,7 @@ statwell::Snapshot sample_snapshot() {
   return statwell::make_oneshot_snapshot({now.count(), {}});
 }
 
-void check_provider_states(const Fixture &fixture) {
+void check_provider_states(const Fixture& fixture) {
   const auto executable = fixture.script("brew-states", R"fixture(
 marker="${0%/*}/brew-state-marker"
 if test -f "$marker"; then
@@ -101,11 +101,11 @@ printf '%s\n' '{"formulae":[{}],"casks":[{}]}'
   statwell::DaemonPackages providers(options);
   providers.attach(snapshot);
 
-  auto &selected = snapshot.package_metrics[statwell::provider_index(PackageProvider::homebrew)];
+  auto& selected = snapshot.package_metrics[statwell::provider_index(PackageProvider::homebrew)];
   if (!selected) {
     throw std::runtime_error("The enabled provider lacks a snapshot record");
   }
-  const auto &record = *selected;
+  const auto& record = *selected;
   expect(!record.refreshing && record.attempt.sequence == 0 && record.max_age_ms == 1'800'000 &&
              !snapshot.package_metrics[statwell::provider_index(PackageProvider::pacman)],
          "Enabling one provider initializes only its own cadence and state");
@@ -148,7 +148,7 @@ printf '%s\n' '{"formulae":[{}],"casks":[{}]}'
          "Recovery clears the error and restores the configured cadence");
 }
 
-void check_shutdown(const Fixture &fixture) {
+void check_shutdown(const Fixture& fixture) {
   const auto executable = fixture.script("pacman-waits", R"fixture(
 printf '%s\n' "$$" > "${0%/*}/worker.pid"
 exec /bin/sleep 20
@@ -175,7 +175,7 @@ exec /bin/sleep 20
          "Shutdown prevents another worker from starting");
 }
 
-void check_oneshot_providers(const Fixture &fixture) {
+void check_oneshot_providers(const Fixture& fixture) {
   const auto pacman = fixture.script("pacman-once", "printf '%s\n' 'fixture 1 -> 2'\n");
   const auto brew = fixture.script("brew-once", "exit 17\n");
   statwell::PackageDaemonOptions providers;
@@ -195,9 +195,9 @@ void check_oneshot_providers(const Fixture &fixture) {
   const auto decoded = statwell::decode_snapshot(statwell::render_snapshot(snapshot));
   expect(decoded && decoded->metrics.at("load").max_age_ms == 2'100,
          "One-shot package snapshots retain system cadence overrides");
-  const auto &homebrew = decoded->metrics.at("homebrew");
-  const auto &checkupdates = decoded->metrics.at("pacman");
-  const auto *counts =
+  const auto& homebrew = decoded->metrics.at("homebrew");
+  const auto& checkupdates = decoded->metrics.at("pacman");
+  const auto* counts =
       checkupdates.value ? std::get_if<statwell::PackageCounts>(&*checkupdates.value) : nullptr;
   expect(homebrew.attempt.sequence == 1 && homebrew.attempt.duration_us > 0 && homebrew.error &&
              homebrew.error->native_code == 17 && !homebrew.refreshing &&
@@ -209,7 +209,7 @@ void check_oneshot_providers(const Fixture &fixture) {
 
 class DaemonChild {
 public:
-  explicit DaemonChild(const statwell::DaemonOptions &options) : pid_(::fork()) {
+  explicit DaemonChild(const statwell::DaemonOptions& options) : pid_(::fork()) {
     expect(pid_ >= 0, "Could not fork daemon test process");
     if (pid_ == 0) {
       try {
@@ -221,8 +221,8 @@ public:
     }
   }
 
-  DaemonChild(const DaemonChild &) = delete;
-  DaemonChild &operator=(const DaemonChild &) = delete;
+  DaemonChild(const DaemonChild&) = delete;
+  DaemonChild& operator=(const DaemonChild&) = delete;
 
   ~DaemonChild() {
     if (pid_ > 0) {
@@ -252,7 +252,7 @@ private:
   pid_t pid_;
 };
 
-void check_daemon_sampling(const Fixture &fixture) {
+void check_daemon_sampling(const Fixture& fixture) {
   const auto executable = fixture.script("pacman-daemon-waits", R"fixture(
 printf '%s\n' "$$" > "${0%/*}/daemon-worker.pid"
 exec /bin/sleep 20
@@ -292,7 +292,7 @@ int main() try {
   check_shutdown(fixture);
   check_oneshot_providers(fixture);
   check_daemon_sampling(fixture);
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
   return EXIT_FAILURE;
 }

@@ -17,20 +17,20 @@
 namespace statwell::cli {
 namespace {
 using detail::value_fields;
-template <class Write> void value_fields(const HomebrewSample &sample, Write &write) {
+template <class Write> void value_fields(const HomebrewSample& sample, Write& write) {
   write("total", sample.total);
   write("formulae", sample.formulae);
   write("casks", sample.casks);
 }
 
-template <class Write> void value_fields(const PacmanSample &sample, Write &write) {
+template <class Write> void value_fields(const PacmanSample& sample, Write& write) {
   write("total", sample.total);
 }
 
 template <class Write>
-void write_readings(const SampleBatch &batch, const PackageReadings &packages,
-                    const Write &write_reading) {
-  for (const auto &reading : batch.readings) {
+void write_readings(const SampleBatch& batch, const PackageReadings& packages,
+                    const Write& write_reading) {
+  for (const auto& reading : batch.readings) {
     write_reading(metric_name(reading.metric), reading.value);
   }
   if (packages.homebrew) {
@@ -41,7 +41,7 @@ void write_readings(const SampleBatch &batch, const PackageReadings &packages,
   }
 }
 
-template <class Value, class Write> void reading_fields(const Result<Value> &result, Write &write) {
+template <class Value, class Write> void reading_fields(const Result<Value>& result, Write& write) {
   if (result) {
     write("status", std::string_view{"ok"});
     value_fields(*result, write);
@@ -54,13 +54,13 @@ template <class Value, class Write> void reading_fields(const Result<Value> &res
 
 } // namespace
 
-void write_json(std::ostream &out, const SampleBatch &batch, const PackageReadings &packages) {
+void write_json(std::ostream& out, const SampleBatch& batch, const PackageReadings& packages) {
   out << std::fixed << std::setprecision(6) << std::boolalpha;
   out << R"({"schema_version":1,"captured_at_unix_ms":)" << batch.captured_at_unix_ms
       << R"(,"metrics":{)";
 
   bool first_metric = true;
-  const auto write_reading = [&](std::string_view name, const auto &result) {
+  const auto write_reading = [&](std::string_view name, const auto& result) {
     if (!std::exchange(first_metric, false)) {
       out << ',';
     }
@@ -72,11 +72,11 @@ void write_json(std::ostream &out, const SampleBatch &batch, const PackageReadin
   write_readings(batch, packages, write_reading);
   out << "}}" << '\n';
 }
-void write_kv(std::ostream &out, const SampleBatch &batch, const PackageReadings &packages) {
+void write_kv(std::ostream& out, const SampleBatch& batch, const PackageReadings& packages) {
   out << std::fixed << std::setprecision(6) << std::boolalpha;
   out << "schema.version=1\ncaptured_at_unix_ms=" << batch.captured_at_unix_ms << '\n';
-  const auto write_reading = [&](std::string_view name, const auto &result) {
-    const auto write = [&](std::string_view key, const auto &value) {
+  const auto write_reading = [&](std::string_view name, const auto& result) {
+    const auto write = [&](std::string_view key, const auto& value) {
       out << name << '.' << key << '=' << value << '\n';
     };
     reading_fields(result, write);

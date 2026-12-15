@@ -28,5 +28,5 @@ struct DiskSample {
 /// Samples the filesystem containing path.
 /// Returns invalid_input for an empty path, a path containing NUL or invalid capacity data.
 /// Returns system_failure with the native code when the filesystem lookup fails.
-[[nodiscard]] Result<DiskSample> sample_disk(const std::string &path) noexcept;
+[[nodiscard]] Result<DiskSample> sample_disk(const std::string& path) noexcept;
 } // namespace statwell

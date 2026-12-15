@@ -25,7 +25,7 @@ inline constexpr Cadences default_cadences{std::chrono::seconds{2},  std::chrono
 }
 /// Apply one NAME=MS override in the inclusive range 100..3600000.
 /// Invalid input returns false without changing any period.
-[[nodiscard]] inline bool configure_cadence(std::string_view specification, Cadences &cadences) {
+[[nodiscard]] inline bool configure_cadence(std::string_view specification, Cadences& cadences) {
   const auto separator = specification.find('=');
   if (separator == std::string_view::npos) {
     return false;
@@ -33,8 +33,8 @@ inline constexpr Cadences default_cadences{std::chrono::seconds{2},  std::chrono
   const auto metric = parse_metric(specification.substr(0, separator));
   specification.remove_prefix(separator + 1);
   int milliseconds = 0;
-  const auto *const begin = specification.data();
-  const auto *const end = begin + specification.size();
+  const auto* const begin = specification.data();
+  const auto* const end = begin + specification.size();
   const auto [parsed, error] = std::from_chars(begin, end, milliseconds);
   if (!metric || error != std::errc{} || parsed != end || milliseconds < 100 ||
       milliseconds > 3'600'000) {

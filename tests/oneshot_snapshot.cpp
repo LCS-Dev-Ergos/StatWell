@@ -58,7 +58,7 @@ void check_schema() {
 
 void check_retained_value() {
   auto snapshot = statwell::make_oneshot_snapshot(fixture_batch());
-  auto &cpu = snapshot.metrics[statwell::metric_index(statwell::Metric::cpu)];
+  auto& cpu = snapshot.metrics[statwell::metric_index(statwell::Metric::cpu)];
   cpu.record_attempt({3, 205, 9},
                      std::unexpected(statwell::ProbeError{statwell::ErrorCode::unavailable}));
   snapshot.sequence = 2;
@@ -76,7 +76,7 @@ void check_retained_value() {
 int main() try {
   check_schema();
   check_retained_value();
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
   return EXIT_FAILURE;
 }

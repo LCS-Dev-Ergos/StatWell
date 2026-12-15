@@ -21,7 +21,7 @@ std::optional<std::vector<char>> encode_arguments(std::span<const std::string> a
   }
 
   std::size_t size = 1;
-  for (const auto &argument : arguments) {
+  for (const auto& argument : arguments) {
     if (argument.empty() || argument.find('\0') != std::string::npos ||
         argument.size() >= max_watch_payload - size) {
       return std::nullopt;
@@ -31,7 +31,7 @@ std::optional<std::vector<char>> encode_arguments(std::span<const std::string> a
 
   std::vector<char> payload;
   payload.reserve(size);
-  for (const auto &argument : arguments) {
+  for (const auto& argument : arguments) {
     payload.insert(payload.end(), argument.begin(), argument.end());
     payload.push_back('\0');
   }

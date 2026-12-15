@@ -22,7 +22,7 @@ struct PackageReadings {
   std::optional<Result<PacmanSample>> pacman;
 };
 
-void write_json(std::ostream &out, const SampleBatch &batch, const PackageReadings &packages);
-void write_kv(std::ostream &out, const SampleBatch &batch, const PackageReadings &packages);
+void write_json(std::ostream& out, const SampleBatch& batch, const PackageReadings& packages);
+void write_kv(std::ostream& out, const SampleBatch& batch, const PackageReadings& packages);
 } // namespace cli
 } // namespace statwell

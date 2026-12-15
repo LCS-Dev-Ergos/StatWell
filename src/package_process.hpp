@@ -44,7 +44,7 @@ struct ProcessResult {
 /// to reap its child. Cleanup signals the process group, including on normal leader exit.
 /// Descendants that leave the group are outside this contract.
 [[nodiscard]] ProcessResult
-run_package_process(const std::string &executable, std::span<const std::string> arguments,
+run_package_process(const std::string& executable, std::span<const std::string> arguments,
                     std::size_t max_output, std::chrono::steady_clock::time_point deadline,
-                    const std::stop_token &stop = {}, const std::string &assignment = {});
+                    const std::stop_token& stop = {}, const std::string& assignment = {});
 } // namespace statwell::detail

@@ -82,41 +82,41 @@ void expect_invalid(std::string_view document) {
 void test_typed_fields() {
   const auto decoded = statwell::decode_snapshot(fixture);
   expect(decoded.has_value(), "Schema v1 supports optional original metadata and unknown fields");
-  const auto &snapshot = *decoded;
+  const auto& snapshot = *decoded;
   expect(snapshot.instance_id == "test-instance" && snapshot.sequence == 3 &&
              snapshot.captured_at_unix_ms == 1'000,
          "Top-level fields decoded");
   expect(snapshot.metrics.size() == 8 && !snapshot.metrics.contains("future_probe"),
          "The typed view includes the system and package metrics");
-  const auto &cpu = snapshot.metrics.at("cpu");
+  const auto& cpu = snapshot.metrics.at("cpu");
   expect(cpu.attempt.sequence == 2 && cpu.attempt.duration_us == 12 && !cpu.error && cpu.value,
          "A successful attempt has a value and duration");
-  const auto &memory = snapshot.metrics.at("memory");
+  const auto& memory = snapshot.metrics.at("memory");
   expect(memory.value.has_value() && memory.attempt.duration_us == 0 && !memory.refreshing,
          "Older durations and refreshing markers default to zero and false");
-  const auto *system_value =
+  const auto* system_value =
       memory.value ? std::get_if<statwell::MetricValue>(&*memory.value) : nullptr;
-  const auto *bytes =
+  const auto* bytes =
       system_value == nullptr ? nullptr : std::get_if<statwell::MemorySample>(system_value);
   expect(bytes != nullptr && bytes->total_bytes == std::numeric_limits<std::uint64_t>::max() &&
              bytes->available_bytes == std::numeric_limits<std::uint64_t>::max() - 5,
          "Byte counts retain uint64 precision");
 
-  const auto &disk = snapshot.metrics.at("disk");
+  const auto& disk = snapshot.metrics.at("disk");
   expect(disk.error && disk.error->code == statwell::ErrorCode::system_failure &&
              disk.error->native_code == 0 && disk.value && disk.value_at_unix_ms == 1'010,
          "Errors retain the previous value, including across wall-clock rollback");
-  const auto &network = snapshot.metrics.at("network");
+  const auto& network = snapshot.metrics.at("network");
   expect(network.error && network.error->native_code == -3 && !network.value,
          "Native error codes remain signed");
 
-  const auto &brew = snapshot.metrics.at("homebrew");
+  const auto& brew = snapshot.metrics.at("homebrew");
   expect(brew.value.has_value() && brew.refreshing, "Homebrew has an accessible typed value");
-  const auto *counts = brew.value ? std::get_if<statwell::PackageCounts>(&*brew.value) : nullptr;
+  const auto* counts = brew.value ? std::get_if<statwell::PackageCounts>(&*brew.value) : nullptr;
   expect(counts != nullptr && counts->total == 3 && counts->breakdown &&
              counts->breakdown->formulae == 2 && counts->breakdown->casks == 1,
          "Homebrew totals and breakdown survive decoding");
-  const auto &pacman = snapshot.metrics.at("pacman");
+  const auto& pacman = snapshot.metrics.at("pacman");
   expect(pacman.attempt.sequence == 0 && !pacman.error && !pacman.value,
          "A provider can be available in the schema before its first completed attempt");
 }
@@ -133,9 +133,9 @@ void test_optional_package_breakdown() {
          "max_age_ms": 10800000, "status": "ok", "value": {"total": 0})",
   }));
   expect(completed.has_value(), "A completed pacman zero is accepted as a real value");
-  const auto &pacman = completed->metrics.at("pacman");
+  const auto& pacman = completed->metrics.at("pacman");
   expect(pacman.value.has_value(), "A completed package count has a value");
-  const auto *counts =
+  const auto* counts =
       pacman.value ? std::get_if<statwell::PackageCounts>(&*pacman.value) : nullptr;
   expect(counts != nullptr && counts->total == 0 && !counts->breakdown, "Pacman preserves a zero");
 }
@@ -145,16 +145,16 @@ void test_memory_round_trip() {
   options.selected.fill(false);
   options.selected[statwell::metric_index(statwell::Metric::memory)] = true;
   const auto batch = statwell::sample(options);
-  const auto &reading = batch.readings.at(0);
+  const auto& reading = batch.readings.at(0);
   expect(reading.value.has_value(), "The native memory probe supplies a sample");
-  const auto &source = std::get<statwell::MemorySample>(*reading.value);
+  const auto& source = std::get<statwell::MemorySample>(*reading.value);
 
   const auto decoded =
       statwell::decode_snapshot(statwell::render_snapshot(statwell::make_oneshot_snapshot(batch)));
   expect(decoded.has_value(), "The decoder accepts a snapshot from the native encoder");
-  const auto &record = decoded->metrics.at("memory");
-  const auto *system = record.value ? std::get_if<statwell::MetricValue>(&*record.value) : nullptr;
-  const auto *memory = system ? std::get_if<statwell::MemorySample>(system) : nullptr;
+  const auto& record = decoded->metrics.at("memory");
+  const auto* system = record.value ? std::get_if<statwell::MetricValue>(&*record.value) : nullptr;
+  const auto* memory = system ? std::get_if<statwell::MemorySample>(system) : nullptr;
   expect(memory && memory->total_bytes == source.total_bytes &&
              memory->used_bytes == source.used_bytes &&
              memory->available_bytes == source.available_bytes &&
@@ -201,7 +201,7 @@ void test_invalid_schema() {
       {R"("formulae": 2, "casks": 1)", R"("formulae": 4, "casks": 1)"},
       {R"("status": "unavailable")", R"("status": "ok")"},
   };
-  for (const auto &edit : edits) {
+  for (const auto& edit : edits) {
     expect_invalid(amended(edit));
   }
 }
@@ -230,7 +230,7 @@ int main() try {
   test_memory_round_trip();
   test_invalid_schema();
   test_document_limits();
-} catch (const std::exception &) {
+} catch (const std::exception&) {
   std::cerr << "Unexpected decoder test failure\n";
   return EXIT_FAILURE;
 }

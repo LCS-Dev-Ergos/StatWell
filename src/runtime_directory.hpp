@@ -22,10 +22,10 @@ public:
   explicit RuntimeFd(int fd) noexcept;
   ~RuntimeFd();
 
-  RuntimeFd(const RuntimeFd &) = delete;
-  RuntimeFd &operator=(const RuntimeFd &) = delete;
-  RuntimeFd(RuntimeFd &&other) noexcept;
-  RuntimeFd &operator=(RuntimeFd &&other) noexcept;
+  RuntimeFd(const RuntimeFd&) = delete;
+  RuntimeFd& operator=(const RuntimeFd&) = delete;
+  RuntimeFd(RuntimeFd&& other) noexcept;
+  RuntimeFd& operator=(RuntimeFd&& other) noexcept;
 
   [[nodiscard]] int get() const noexcept;
 
@@ -36,7 +36,7 @@ private:
 enum class DirectoryMode : std::uint8_t { existing, create };
 enum class RuntimeFileKind : std::uint8_t { named, pinned };
 
-[[noreturn]] void fail_runtime_operation(const char *operation, int code);
+[[noreturn]] void fail_runtime_operation(const char* operation, int code);
 [[nodiscard]] RuntimeFd open_runtime_directory(std::string_view path, DirectoryMode mode);
 [[nodiscard]] struct stat runtime_file_metadata(int fd, RuntimeFileKind kind);
 } // namespace detail

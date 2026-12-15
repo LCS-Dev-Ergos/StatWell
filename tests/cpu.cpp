@@ -26,7 +26,7 @@ void expect(bool condition, std::string_view description) {
 }
 
 template <class T>
-bool has_error(const statwell::Result<T> &result, ErrorCode code, int native_code = 0) {
+bool has_error(const statwell::Result<T>& result, ErrorCode code, int native_code = 0) {
   return !result && result.error().code == code && result.error().native_code == native_code;
 }
 

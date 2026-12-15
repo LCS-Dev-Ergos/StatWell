@@ -27,11 +27,11 @@ struct DurationRange {
 
 /// Sample selected system metrics and enabled providers once. Call on the main thread.
 /// Restores foreground signal handlers after cleaning up package workers.
-[[nodiscard]] std::string direct_snapshot(const SampleOptions &options, const Cadences &cadences,
-                                          const PackageDaemonOptions &packages);
+[[nodiscard]] std::string direct_snapshot(const SampleOptions& options, const Cadences& cadences,
+                                          const PackageDaemonOptions& packages);
 
 /// Print the shared command synopsis and option descriptions.
-void write_usage(std::ostream &out);
+void write_usage(std::ostream& out);
 /// Execute a sample request using borrowed process arguments and return its exit status.
-int run_sample_cli(int argc, char **argv);
+int run_sample_cli(int argc, char** argv);
 } // namespace statwell::cli

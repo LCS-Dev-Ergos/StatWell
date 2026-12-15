@@ -16,7 +16,7 @@
 
 namespace statwell::watch {
 namespace {
-Freshness freshness(const DecodedSnapshotMetric &metric, std::int64_t now_ms) noexcept {
+Freshness freshness(const DecodedSnapshotMetric& metric, std::int64_t now_ms) noexcept {
   if (metric.value_at_unix_ms <= 0 || metric.max_age_ms <= 0) {
     return Freshness::current;
   }
@@ -32,23 +32,23 @@ Freshness freshness(const DecodedSnapshotMetric &metric, std::int64_t now_ms) no
 }
 
 template <class T>
-void add_argument(std::vector<std::string> &arguments, std::string_view name, T number) {
+void add_argument(std::vector<std::string>& arguments, std::string_view name, T number) {
   auto field = std::string(name);
   field += '=';
   field += std::to_string(number);
   arguments.push_back(std::move(field));
 }
 
-void append_value(std::vector<std::string> &arguments, const SnapshotValue &value) {
-  if (const auto *system = std::get_if<MetricValue>(&value)) {
-    const auto write = [&](std::string_view key, const auto &datum) {
+void append_value(std::vector<std::string>& arguments, const SnapshotValue& value) {
+  if (const auto* system = std::get_if<MetricValue>(&value)) {
+    const auto write = [&](std::string_view key, const auto& datum) {
       std::ostringstream field;
       field.imbue(std::locale::classic());
       field << std::fixed << std::setprecision(6) << std::boolalpha << key << '=' << datum;
       arguments.push_back(std::move(field).str());
     };
     detail::value_fields(*system, write);
-  } else if (const auto *packages = std::get_if<PackageCounts>(&value)) {
+  } else if (const auto* packages = std::get_if<PackageCounts>(&value)) {
     add_argument(arguments, "total", packages->total);
     if (packages->breakdown) {
       add_argument(arguments, "formulae", packages->breakdown->formulae);
@@ -65,7 +65,7 @@ bool valid_name(std::string_view name) noexcept {
              std::string_view::npos;
 }
 
-bool valid_selection(const WatchSelection &selection) noexcept {
+bool valid_selection(const WatchSelection& selection) noexcept {
   return valid_name(selection.event) && (parse_metric(selection.metric).has_value() ||
                                          parse_package_provider(selection.metric).has_value());
 }
@@ -74,18 +74,18 @@ std::vector<std::string> registration_arguments(std::string_view event) {
   return {"--add", "event", std::string(event)};
 }
 
-std::optional<Event> project_event(const DecodedSnapshot &snapshot, const WatchSelection &selection,
+std::optional<Event> project_event(const DecodedSnapshot& snapshot, const WatchSelection& selection,
                                    std::int64_t now_ms) {
   const auto found = snapshot.metrics.find(selection.metric);
   if (found == snapshot.metrics.end()) {
     return std::nullopt;
   }
 
-  const auto &metric = found->second;
+  const auto& metric = found->second;
   Event event{
       {snapshot.instance_id, metric.attempt.sequence, freshness(metric, now_ms), metric.refreshing},
       {"--trigger", std::string(selection.event), "instance_id=" + snapshot.instance_id}};
-  auto &arguments = event.arguments;
+  auto& arguments = event.arguments;
   add_argument(arguments, "captured_at_unix_ms", snapshot.captured_at_unix_ms);
   arguments.emplace_back(metric.attempt.sequence == 0 ? "status=unavailable"
                          : metric.error               ? "status=error"
@@ -114,7 +114,7 @@ void DeliveryState::registered(Clock::time_point now) noexcept {
   next_registration_ = now + std::chrono::seconds{30};
 }
 
-bool DeliveryState::trigger_due(const EventIdentity &identity) const noexcept {
+bool DeliveryState::trigger_due(const EventIdentity& identity) const noexcept {
   return delivered_ != identity;
 }
 

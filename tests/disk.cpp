@@ -28,7 +28,7 @@ bool check(bool condition, std::string_view message) {
   return condition;
 }
 
-bool invalid(const statwell::Result<statwell::DiskSample> &result) {
+bool invalid(const statwell::Result<statwell::DiskSample>& result) {
   return !result && result.error().code == statwell::ErrorCode::invalid_input &&
          result.error().native_code == 0;
 }
@@ -65,8 +65,8 @@ public:
     }
   }
 
-  TemporaryDirectory(const TemporaryDirectory &) = delete;
-  TemporaryDirectory &operator=(const TemporaryDirectory &) = delete;
+  TemporaryDirectory(const TemporaryDirectory&) = delete;
+  TemporaryDirectory& operator=(const TemporaryDirectory&) = delete;
 
   std::filesystem::path path;
 };
@@ -115,7 +115,7 @@ bool check_paths() {
 
 int main() try {
   return check_values() && check_paths() ? EXIT_SUCCESS : EXIT_FAILURE;
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << "disk contract test failed: " << error.what() << '\n';
   return EXIT_FAILURE;
 }

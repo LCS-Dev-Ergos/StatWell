@@ -28,8 +28,8 @@ using detail::fail_runtime_operation;
 using detail::RuntimeFd;
 using detail::RuntimeFileKind;
 
-constexpr const char *lock_name = "daemon.lock";
-constexpr const char *snapshot_name = "snapshot.json";
+constexpr const char* lock_name = "daemon.lock";
+constexpr const char* snapshot_name = "snapshot.json";
 constexpr int entry_flags = O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC | O_NOCTTY;
 
 RuntimeFd open_directory(std::string_view path, DirectoryMode mode) {
@@ -52,7 +52,7 @@ bool lock_available(int fd, LockMode mode) {
   return true;
 }
 
-bool lock_is_current(const RuntimeFd &directory, int lock_fd) {
+bool lock_is_current(const RuntimeFd& directory, int lock_fd) {
   struct stat named{};
   if (::fstatat(directory.get(), lock_name, &named, AT_SYMLINK_NOFOLLOW) != 0) {
     if (errno == ENOENT) {
@@ -64,13 +64,13 @@ bool lock_is_current(const RuntimeFd &directory, int lock_fd) {
   return pinned.st_nlink == 1 && named.st_dev == pinned.st_dev && named.st_ino == pinned.st_ino;
 }
 
-bool daemon_active(const RuntimeFd &directory, int lock_fd) {
+bool daemon_active(const RuntimeFd& directory, int lock_fd) {
   // A shared probe conflicts only with an exclusive daemon lease. If acquired,
   // it stays held until the read exits and prevents a concurrent start.
   return lock_is_current(directory, lock_fd) && !lock_available(lock_fd, LockMode::shared);
 }
 
-RuntimeFd stage_daemon_lock(const RuntimeFd &directory) {
+RuntimeFd stage_daemon_lock(const RuntimeFd& directory) {
   RuntimeFd lock(
       ::openat(directory.get(), lock_name, O_RDWR | O_CREAT | O_EXCL | entry_flags, 0600));
   if (lock.get() >= 0) {
@@ -128,7 +128,7 @@ std::string read_document(int file) {
   return content;
 }
 
-void sync_file(int fd, const char *description) {
+void sync_file(int fd, const char* description) {
   while (::fsync(fd) != 0) {
     if (errno != EINTR) {
       fail_runtime_operation(description, errno);
@@ -171,8 +171,8 @@ public:
     throw std::runtime_error("cannot allocate a unique temporary runtime entry");
   }
 
-  PendingEntry(const PendingEntry &) = delete;
-  PendingEntry &operator=(const PendingEntry &) = delete;
+  PendingEntry(const PendingEntry&) = delete;
+  PendingEntry& operator=(const PendingEntry&) = delete;
 
   ~PendingEntry() {
     if (!renamed_) {
@@ -189,7 +189,7 @@ public:
     (void)detail::runtime_file_metadata(file_.get(), RuntimeFileKind::named);
   }
 
-  void replace(const char *destination) {
+  void replace(const char* destination) {
     if (::renameat(directory_, name_.c_str(), directory_, destination) != 0) {
       fail_runtime_operation("publish runtime entry", errno);
     }
@@ -230,7 +230,7 @@ bool is_pending_entry(std::string_view name) {
 }
 
 // Only reserve names containing the three hexadecimal fields emitted by snapshot_instance_id.
-bool is_abandoned_refresh(int directory, const char *entry) {
+bool is_abandoned_refresh(int directory, const char* entry) {
   std::string_view name(entry);
   if (!name.starts_with("refresh.")) {
     return false;
@@ -262,7 +262,7 @@ void clear_abandoned_entries(int directory) {
   if (fd < 0) {
     fail_runtime_operation("open runtime directory for cleanup", errno);
   }
-  const auto close_directory = [](DIR *dir) { ::closedir(dir); };
+  const auto close_directory = [](DIR* dir) { ::closedir(dir); };
   std::unique_ptr<DIR, decltype(close_directory)> entries(::fdopendir(fd), close_directory);
   if (!entries) {
     const int error = errno;
@@ -271,7 +271,7 @@ void clear_abandoned_entries(int directory) {
   }
   for (;;) {
     errno = 0;
-    const auto *entry = ::readdir(entries.get());
+    const auto* entry = ::readdir(entries.get());
     if (entry == nullptr) {
       if (errno != 0) {
         fail_runtime_operation("read runtime entries", errno);

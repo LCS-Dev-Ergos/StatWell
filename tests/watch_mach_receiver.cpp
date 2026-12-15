@@ -28,7 +28,7 @@ void stop(int) { stopped = 1; }
 // The synthetic service has no launchd job. The product sender only looks services up.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-kern_return_t register_service(std::string &name, mach_port_t port) {
+kern_return_t register_service(std::string& name, mach_port_t port) {
   return ::bootstrap_register(::bootstrap_port, name.data(), port);
 }
 #pragma clang diagnostic pop
@@ -36,8 +36,8 @@ kern_return_t register_service(std::string &name, mach_port_t port) {
 class Receiver {
 public:
   explicit Receiver(std::string_view suffix) : name_("git.felix." + std::string(suffix)) {}
-  Receiver(const Receiver &) = delete;
-  Receiver &operator=(const Receiver &) = delete;
+  Receiver(const Receiver&) = delete;
+  Receiver& operator=(const Receiver&) = delete;
 
   ~Receiver() {
     if (registered_) {
@@ -106,7 +106,7 @@ public:
     }
 
     struct Cleanup {
-      mach_msg_header_t &header;
+      mach_msg_header_t& header;
       ~Cleanup() { ::mach_msg_destroy(&header); }
     } cleanup{message.header};
 
@@ -118,7 +118,7 @@ public:
         message.descriptor.size > 128 * 1'024) {
       return false;
     }
-    const std::string_view payload(static_cast<const char *>(message.descriptor.address),
+    const std::string_view payload(static_cast<const char*>(message.descriptor.address),
                                    message.descriptor.size);
     if (payload.back() != '\0' || payload[payload.size() - 2] != '\0') {
       return false;
@@ -138,7 +138,7 @@ private:
 };
 } // namespace
 
-int main(int argc, char **argv) try {
+int main(int argc, char** argv) try {
   if (argc != 2 && !(argc == 3 && std::string_view(argv[2]) == "--test-timeout")) {
     return 2;
   }
@@ -165,7 +165,7 @@ int main(int argc, char **argv) try {
     }
   }
   return 0;
-} catch (const std::exception &) {
+} catch (const std::exception&) {
   return 1;
 }
 #endif

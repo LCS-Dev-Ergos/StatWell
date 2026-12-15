@@ -24,7 +24,7 @@ Result<DiskSample> derive_disk(std::uint64_t blocks, std::uint64_t available_blo
   return DiskSample{blocks * fragment_size, available_blocks * fragment_size};
 }
 
-Result<DiskSample> sample_disk(const std::string &path) noexcept {
+Result<DiskSample> sample_disk(const std::string& path) noexcept {
   if (path.empty() || path.find('\0') != std::string::npos) {
     return std::unexpected(ProbeError{ErrorCode::invalid_input});
   }

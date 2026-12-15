@@ -27,8 +27,8 @@ class SketchyBarSender {
 public:
   /// Copy the bar name and acquire a send right lazily. Invalid names disable delivery.
   explicit SketchyBarSender(std::string_view bar_name);
-  SketchyBarSender(const SketchyBarSender &) = delete;
-  SketchyBarSender &operator=(const SketchyBarSender &) = delete;
+  SketchyBarSender(const SketchyBarSender&) = delete;
+  SketchyBarSender& operator=(const SketchyBarSender&) = delete;
   ~SketchyBarSender();
 
   /// Borrow arguments for one send with a 100 ms Mach timeout. True means queued,

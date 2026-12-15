@@ -46,11 +46,11 @@ struct PackageOptions {
   bool pacman_selected = false;
 };
 
-PackageReadings check_packages(const PackageOptions &options) {
+PackageReadings check_packages(const PackageOptions& options) {
   const ForegroundSignals signals(remember_signal);
   std::stop_source cancellation;
   // Requesting stop can invoke callbacks and is not async-signal-safe.
-  std::jthread watcher([&](const std::stop_token &done) {
+  std::jthread watcher([&](const std::stop_token& done) {
     while (!done.stop_requested()) {
       if (interrupted.load() != 0) {
         cancellation.request_stop();
@@ -85,8 +85,8 @@ std::optional<std::chrono::milliseconds> parse_duration(std::string_view value,
   }
 
   int count = 0;
-  const auto *const begin = value.data();
-  const auto *const end = begin + value.size();
+  const auto* const begin = value.data();
+  const auto* const end = begin + value.size();
   const auto [parsed, error] = std::from_chars(begin, end, count);
   const std::chrono::milliseconds duration(count);
   if (error != std::errc{} || parsed != end || duration < range.minimum ||
@@ -96,8 +96,8 @@ std::optional<std::chrono::milliseconds> parse_duration(std::string_view value,
   return duration;
 }
 
-std::string direct_snapshot(const SampleOptions &options, const Cadences &cadences,
-                            const PackageDaemonOptions &packages) {
+std::string direct_snapshot(const SampleOptions& options, const Cadences& cadences,
+                            const PackageDaemonOptions& packages) {
   if (std::ranges::none_of(packages.enabled, [](bool enabled) { return enabled; })) {
     return render_snapshot(make_oneshot_snapshot(sample(options), cadences));
   }
@@ -121,7 +121,7 @@ std::string direct_snapshot(const SampleOptions &options, const Cadences &cadenc
   return render_snapshot(snapshot);
 }
 
-void write_usage(std::ostream &out) {
+void write_usage(std::ostream& out) {
   out << "Usage: statwell [sample] [--metric NAME]... [--format json|kv] [--version]\n"
          "       statwell snapshot [--provider NAME]... [--cadence NAME=MS]... [--runtime-dir "
          "PATH] [--cached-only] "
@@ -147,7 +147,7 @@ void write_usage(std::ostream &out) {
          "  --package-timeout-ms N     Per-provider deadline, 100 to 60000 ms (default: 10000).\n";
 }
 
-int run_sample_cli(int argc, char **argv) {
+int run_sample_cli(int argc, char** argv) {
   SampleOptions options;
   PackageOptions package_options;
   bool explicit_metrics = false;
@@ -238,7 +238,7 @@ int run_sample_cli(int argc, char **argv) {
     std::cerr << "statwell: cannot write sample\n";
     return 1;
   }
-  const auto successful = [](const auto &reading) { return reading.value.has_value(); };
+  const auto successful = [](const auto& reading) { return reading.value.has_value(); };
   const bool package_success = (packages.homebrew && packages.homebrew->has_value()) ||
                                (packages.pacman && packages.pacman->has_value());
   return package_success || std::ranges::any_of(batch.readings, successful) ? 0 : 1;

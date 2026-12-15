@@ -20,12 +20,12 @@
 
 namespace statwell {
 namespace {
-void write_value(std::ostream &out, const MetricValue &value) {
+void write_value(std::ostream& out, const MetricValue& value) {
   detail::JsonFields write{out};
   detail::value_fields(value, write);
 }
 
-void write_value(std::ostream &out, const PackageCounts &value) {
+void write_value(std::ostream& out, const PackageCounts& value) {
   out << R"("total":)" << value.total;
   if (value.breakdown) {
     out << R"(,"formulae":)" << value.breakdown->formulae << R"(,"casks":)"
@@ -33,7 +33,7 @@ void write_value(std::ostream &out, const PackageCounts &value) {
   }
 }
 
-template <class Value> void write_metric(std::ostream &out, const SnapshotReading<Value> &metric) {
+template <class Value> void write_metric(std::ostream& out, const SnapshotReading<Value>& metric) {
   out << R"({"sequence":)" << metric.attempt.sequence << R"(,"sampled_at_unix_ms":)"
       << metric.attempt.sampled_at_unix_ms << R"(,"value_at_unix_ms":)" << metric.value_at_unix_ms
       << R"(,"max_age_ms":)" << metric.max_age_ms << R"(,"sample_duration_us":)"
@@ -66,21 +66,21 @@ std::string snapshot_instance_id() {
   return std::move(out).str();
 }
 
-Snapshot make_oneshot_snapshot(const SampleBatch &batch, const Cadences &cadences) {
+Snapshot make_oneshot_snapshot(const SampleBatch& batch, const Cadences& cadences) {
   Snapshot snapshot{.instance_id = snapshot_instance_id(),
                     .sequence = 1,
                     .captured_at_unix_ms = batch.captured_at_unix_ms};
   for (std::size_t index = 0; index < metric_count; ++index) {
     snapshot.metrics[index].max_age_ms = max_age_ms(cadences[index]);
   }
-  for (const auto &reading : batch.readings) {
-    auto &metric = snapshot.metrics.at(metric_index(reading.metric));
+  for (const auto& reading : batch.readings) {
+    auto& metric = snapshot.metrics.at(metric_index(reading.metric));
     metric.record_attempt(reading.attempt, reading.value);
   }
   return snapshot;
 }
 
-std::string render_snapshot(const Snapshot &snapshot) {
+std::string render_snapshot(const Snapshot& snapshot) {
   std::ostringstream out;
   out.imbue(std::locale::classic());
   out << std::fixed << std::setprecision(6) << std::boolalpha;
@@ -95,7 +95,7 @@ std::string render_snapshot(const Snapshot &snapshot) {
     write_metric(out, snapshot.metrics[index]);
   }
   for (const auto provider : package_providers) {
-    const auto &metric = snapshot.package_metrics[provider_index(provider)];
+    const auto& metric = snapshot.package_metrics[provider_index(provider)];
     if (metric) {
       out << ",\"" << provider_name(provider) << R"(":)";
       write_metric(out, *metric);

@@ -119,7 +119,7 @@ void test_psi() {
       {"some avg10=1.", Pressure::unknown},
       {"some avg10=1.0x", Pressure::unknown},
   };
-  for (const auto &test : cases) {
+  for (const auto& test : cases) {
     const auto sample =
         expect_sample(parse_meminfo({meminfo, test.record}), "PSI cannot invalidate memory use");
     expect(sample.pressure == test.expected,

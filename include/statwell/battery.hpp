@@ -33,7 +33,7 @@ namespace detail {
 #if defined(__linux__)
 /// Reads the Linux power-supply directory supplied by the caller.
 /// The path points to a NUL-terminated string borrowed for this call.
-[[nodiscard]] Result<BatterySample> sample_linux_battery(const char *power_supply_path) noexcept;
+[[nodiscard]] Result<BatterySample> sample_linux_battery(const char* power_supply_path) noexcept;
 #endif
 } // namespace detail
 } // namespace statwell

@@ -30,7 +30,7 @@
 #include <spawn.h>
 #include <sys/wait.h>
 
-extern char **environ;
+extern char** environ;
 #endif
 
 namespace {
@@ -44,10 +44,10 @@ void expect(bool condition, std::string_view description) {
   }
 }
 
-template <class Operation> void expect_rejected(const Operation &operation, std::string_view what) {
+template <class Operation> void expect_rejected(const Operation& operation, std::string_view what) {
   try {
     operation();
-  } catch (const std::runtime_error &) {
+  } catch (const std::runtime_error&) {
     return;
   }
   throw std::runtime_error(std::string(what));
@@ -57,13 +57,13 @@ class FixtureDirectory {
 public:
   FixtureDirectory() {
     std::string pattern = "/tmp/statwell-store.XXXXXX";
-    const auto *created = ::mkdtemp(pattern.data());
+    const auto* created = ::mkdtemp(pattern.data());
     expect(created != nullptr, "Could not create runtime directory fixture");
     path = created;
   }
 
-  FixtureDirectory(const FixtureDirectory &) = delete;
-  FixtureDirectory &operator=(const FixtureDirectory &) = delete;
+  FixtureDirectory(const FixtureDirectory&) = delete;
+  FixtureDirectory& operator=(const FixtureDirectory&) = delete;
 
   ~FixtureDirectory() {
     std::error_code ignored;
@@ -79,7 +79,7 @@ std::string snapshot_document(std::uint64_t sequence) {
   return statwell::render_snapshot(snapshot);
 }
 
-void write_fixture(const fs::path &path, std::string_view content, mode_t mode = 0600) {
+void write_fixture(const fs::path& path, std::string_view content, mode_t mode = 0600) {
   {
     std::ofstream out(path);
     out.write(content.data(), static_cast<std::streamsize>(content.size()));
@@ -88,7 +88,7 @@ void write_fixture(const fs::path &path, std::string_view content, mode_t mode =
   expect(::chmod(path.c_str(), mode) == 0, "Could not set runtime fixture permissions");
 }
 
-void check_lease_and_publication(const fs::path &root) {
+void check_lease_and_publication(const fs::path& root) {
   const auto runtime = root / "lease";
   const auto document_path = runtime / "snapshot.json";
   const auto first = snapshot_document(1);
@@ -124,7 +124,7 @@ void check_lease_and_publication(const fs::path &root) {
          "Shutdown removes the publication while retaining the lease");
 }
 
-void check_recovery(const fs::path &root) {
+void check_recovery(const fs::path& root) {
   const auto runtime = root / "recovery";
   const auto original_mask = ::umask(0777);
   {
@@ -142,7 +142,7 @@ void check_recovery(const fs::path &root) {
          "Recovery must remove only reserved temporary entries");
 }
 
-void check_legacy_and_generation(const fs::path &root) {
+void check_legacy_and_generation(const fs::path& root) {
   const auto runtime = root / "legacy";
   const auto named_lock = runtime / "daemon.lock";
   const auto document_path = runtime / "snapshot.json";
@@ -178,7 +178,7 @@ void check_legacy_and_generation(const fs::path &root) {
   expect(current && current->content == new_document, "The new lease exposes only its publication");
 }
 
-void check_ancestry(const fs::path &root) {
+void check_ancestry(const fs::path& root) {
   const auto target = root / "trusted";
   const auto alias = root / "alias";
   const auto replaceable = root / "replaceable";
@@ -213,7 +213,7 @@ void check_ancestry(const fs::path &root) {
          "Publication remains bound to the opened directory descriptor");
 }
 
-void check_untrusted_files(const fs::path &root) {
+void check_untrusted_files(const fs::path& root) {
   const auto runtime = root / "files";
   fs::create_directory(runtime);
   expect(::chmod(runtime.c_str(), 0700) == 0, "Could not set runtime directory permissions");
@@ -259,7 +259,7 @@ void check_untrusted_files(const fs::path &root) {
                   "A group-readable snapshot was accepted");
 }
 
-void check_unlinked_snapshot(const fs::path &root) {
+void check_unlinked_snapshot(const fs::path& root) {
   const auto runtime = root / "pinned-file";
   const auto named = runtime / "snapshot.json";
   SnapshotStore owner(runtime.string());
@@ -280,7 +280,7 @@ void check_unlinked_snapshot(const fs::path &root) {
          "A correctly opened reader can finish reading an atomically replaced file");
 }
 
-void check_atomic_readers(const fs::path &root) {
+void check_atomic_readers(const fs::path& root) {
   const auto runtime = root / "concurrent";
   const auto first = snapshot_document(1);
   const auto second = snapshot_document(2);
@@ -289,7 +289,7 @@ void check_atomic_readers(const fs::path &root) {
 
   std::latch started(1);
   std::exception_ptr failure;
-  std::jthread reader([&](const std::stop_token &stop) {
+  std::jthread reader([&](const std::stop_token& stop) {
     started.count_down();
     try {
       do {
@@ -313,12 +313,12 @@ void check_atomic_readers(const fs::path &root) {
 }
 
 #if defined(__APPLE__)
-void grant_acl(const fs::path &path, std::string grant) {
+void grant_acl(const fs::path& path, std::string grant) {
   std::string program = "/bin/chmod";
   std::string operation = "+a";
   std::string name = path.string();
-  std::array<char *, 5> arguments{program.data(), operation.data(), grant.data(), name.data(),
-                                  nullptr};
+  std::array<char*, 5> arguments{program.data(), operation.data(), grant.data(), name.data(),
+                                 nullptr};
   pid_t child{};
   expect(::posix_spawn(&child, program.c_str(), nullptr, nullptr, arguments.data(), environ) == 0,
          "Could not apply Darwin ACL fixture");
@@ -327,7 +327,7 @@ void grant_acl(const fs::path &path, std::string grant) {
          "Could not set ACL fixture permissions");
 }
 
-void check_darwin_acls(const fs::path &root) {
+void check_darwin_acls(const fs::path& root) {
   const auto ancestor = root / "acl-ancestor";
   fs::create_directory(ancestor);
   grant_acl(ancestor, "everyone allow delete_child");
@@ -356,7 +356,7 @@ int main() try {
 #if defined(__APPLE__)
   check_darwin_acls(fixture.path);
 #endif
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
   return EXIT_FAILURE;
 }

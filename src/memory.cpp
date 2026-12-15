@@ -28,7 +28,7 @@ namespace statwell {
 namespace {
 constexpr ProbeError invalid{ErrorCode::invalid_input};
 
-std::string_view next_token(std::string_view &line) noexcept {
+std::string_view next_token(std::string_view& line) noexcept {
   constexpr std::string_view whitespace = " \t\r";
   const auto start = line.find_first_not_of(whitespace);
   if (start == std::string_view::npos) {
@@ -51,8 +51,8 @@ std::optional<std::uint64_t> unsigned_number(std::string_view token) noexcept {
   }
 
   std::uint64_t value = 0;
-  const auto *const begin = token.data();
-  const auto *const end = begin + token.size();
+  const auto* const begin = token.data();
+  const auto* const end = begin + token.size();
   const auto [parsed, error] = std::from_chars(begin, end, value);
   if (error != std::errc{} || parsed != end) {
     return std::nullopt;
@@ -107,8 +107,8 @@ Pressure parse_psi(std::string_view psi) noexcept {
 class HostPort {
 public:
   HostPort() noexcept : port_(mach_host_self()) {}
-  HostPort(const HostPort &) = delete;
-  HostPort &operator=(const HostPort &) = delete;
+  HostPort(const HostPort&) = delete;
+  HostPort& operator=(const HostPort&) = delete;
 
   ~HostPort() {
     if (port_ != MACH_PORT_NULL) {
@@ -124,9 +124,9 @@ private:
 #elif defined(__linux__)
 class ProcFile {
 public:
-  explicit ProcFile(const char *path) noexcept : descriptor_(open(path, O_RDONLY | O_CLOEXEC)) {}
-  ProcFile(const ProcFile &) = delete;
-  ProcFile &operator=(const ProcFile &) = delete;
+  explicit ProcFile(const char* path) noexcept : descriptor_(open(path, O_RDONLY | O_CLOEXEC)) {}
+  ProcFile(const ProcFile&) = delete;
+  ProcFile& operator=(const ProcFile&) = delete;
 
   ~ProcFile() {
     if (descriptor_ >= 0) {
@@ -143,7 +143,7 @@ private:
 // Read one extra byte to distinguish oversized and exactly full records.
 using ProcBuffer = std::array<char, 64 * 1'024 + 1>;
 
-Result<std::string_view> read_procfile(const char *path, ProcBuffer &buffer) noexcept {
+Result<std::string_view> read_procfile(const char* path, ProcBuffer& buffer) noexcept {
   const ProcFile file(path);
   if (file.get() < 0) {
     return std::unexpected(ProbeError{ErrorCode::system_failure, errno});
@@ -183,7 +183,7 @@ std::string_view pressure_name(Pressure pressure) noexcept {
 }
 
 namespace detail {
-Result<MemorySample> derive_memory(const MemoryPages &pages, Pressure pressure) noexcept {
+Result<MemorySample> derive_memory(const MemoryPages& pages, Pressure pressure) noexcept {
   if (pages.total_bytes == 0 || pages.page_size == 0 || pages.purgeable > pages.internal) {
     return std::unexpected(invalid);
   }
@@ -212,7 +212,7 @@ Pressure darwin_pressure(int level) noexcept {
   }
 }
 
-Result<MemorySample> parse_meminfo(const LinuxMemoryRecords &records) noexcept {
+Result<MemorySample> parse_meminfo(const LinuxMemoryRecords& records) noexcept {
   std::optional<std::uint64_t> total;
   std::optional<std::uint64_t> available;
   constexpr std::uint64_t bytes_per_kib = 1'024;
@@ -223,7 +223,7 @@ Result<MemorySample> parse_meminfo(const LinuxMemoryRecords &records) noexcept {
       continue;
     }
 
-    auto &field = label == "MemTotal:" ? total : available;
+    auto& field = label == "MemTotal:" ? total : available;
     const auto value = unsigned_number(next_token(line));
     if (field || !value || *value > std::numeric_limits<std::uint64_t>::max() / bytes_per_kib ||
         next_token(line) != "kB" || !next_token(line).empty()) {

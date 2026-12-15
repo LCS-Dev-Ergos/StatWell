@@ -16,7 +16,7 @@ struct SampleSources {
   Result<CpuTicks> (*read_cpu)() noexcept;
   Result<MemorySample> (*read_memory)() noexcept;
   Result<LoadSample> (*read_load)() noexcept;
-  Result<DiskSample> (*read_disk)(const std::string &) noexcept;
+  Result<DiskSample> (*read_disk)(const std::string&) noexcept;
   Result<BatterySample> (*read_battery)() noexcept;
   Result<NetworkCounters> (*read_network)(std::string_view) noexcept;
   void (*wait)(std::chrono::milliseconds);
@@ -24,6 +24,6 @@ struct SampleSources {
   std::chrono::system_clock::time_point (*capture_time)() noexcept;
 };
 
-[[nodiscard]] SampleBatch sample_with_sources(const SampleOptions &options,
-                                              const SampleSources &sources);
+[[nodiscard]] SampleBatch sample_with_sources(const SampleOptions& options,
+                                              const SampleSources& sources);
 } // namespace statwell::detail

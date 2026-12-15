@@ -83,5 +83,5 @@ struct SampleBatch {
 /// Successful first CPU or network reads share one wait before their second reads.
 /// An out-of-range interval or missing network interface reports invalid_input for the affected
 /// metrics. Each other selected probe supplies its own result, even when another probe fails.
-[[nodiscard]] SampleBatch sample(const SampleOptions &options = {});
+[[nodiscard]] SampleBatch sample(const SampleOptions& options = {});
 } // namespace statwell

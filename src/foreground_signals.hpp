@@ -33,8 +33,8 @@ private:
       }
     }
     ~ScopedSignal() { sigaction(signal_, &previous_, nullptr); }
-    ScopedSignal(const ScopedSignal &) = delete;
-    ScopedSignal &operator=(const ScopedSignal &) = delete;
+    ScopedSignal(const ScopedSignal&) = delete;
+    ScopedSignal& operator=(const ScopedSignal&) = delete;
 
   private:
     int signal_;

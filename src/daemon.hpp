@@ -26,5 +26,5 @@ struct DaemonOptions {
 /// Enabled providers run on independent workers, cancelled and joined before cleanup.
 /// All metrics run on their own schedules. Only disk_path and interface_name are
 /// used from probes. Lease, signal setup and publication failures throw.
-void run_daemon(const DaemonOptions &options);
+void run_daemon(const DaemonOptions& options);
 } // namespace statwell

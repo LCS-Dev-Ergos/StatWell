@@ -25,7 +25,7 @@ template <class Value> struct SnapshotReading {
   std::optional<Value> value;
 
   /// Record the latest attempt, preserving the last good value and its time on failure.
-  void record_attempt(SampleAttempt latest, const Result<Value> &result) {
+  void record_attempt(SampleAttempt latest, const Result<Value>& result) {
     attempt = latest;
     refreshing = false;
     if (result) {
@@ -50,10 +50,10 @@ struct Snapshot {
 };
 
 /// Copy the batch into a new instance and derive freshness from the supplied periods.
-[[nodiscard]] Snapshot make_oneshot_snapshot(const SampleBatch &batch,
-                                             const Cadences &cadences = default_cadences);
+[[nodiscard]] Snapshot make_oneshot_snapshot(const SampleBatch& batch,
+                                             const Cadences& cadences = default_cadences);
 /// Generate a fresh identifier for this publisher or one-shot invocation.
 [[nodiscard]] std::string snapshot_instance_id();
 /// Serialize the system metrics and attached provider records as version-1 JSON.
-[[nodiscard]] std::string render_snapshot(const Snapshot &snapshot);
+[[nodiscard]] std::string render_snapshot(const Snapshot& snapshot);
 } // namespace statwell

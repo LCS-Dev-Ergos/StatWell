@@ -30,11 +30,11 @@ constexpr std::size_t max_pacman_line = 4096;
 constexpr int max_homebrew_depth = 32;
 constexpr auto max_package_count = std::numeric_limits<std::uint32_t>::max();
 
-Result<detail::ProcessResult> run_provider(const std::string &executable,
+Result<detail::ProcessResult> run_provider(const std::string& executable,
                                            std::span<const std::string> arguments,
                                            std::chrono::milliseconds timeout,
-                                           const std::stop_token &stop,
-                                           const std::string &assignment) {
+                                           const std::stop_token& stop,
+                                           const std::string& assignment) {
   if (timeout < min_package_timeout || timeout > max_package_timeout) {
     return std::unexpected(invalid);
   }
@@ -71,12 +71,12 @@ Result<HomebrewSample> parse_homebrew(std::string_view output) try {
   bool seen_formulae = false;
   bool seen_casks = false;
   const auto validate = [&](int depth, nlohmann::json::parse_event_t event,
-                            const nlohmann::json &value) {
+                            const nlohmann::json& value) {
     if (depth > max_homebrew_depth) {
       throw InvalidHomebrewOutput{};
     }
     if (depth == 1 && event == nlohmann::json::parse_event_t::key) {
-      const auto &key = value.get_ref<const std::string &>();
+      const auto& key = value.get_ref<const std::string&>();
       if ((key == "formulae" && std::exchange(seen_formulae, true)) ||
           (key == "casks" && std::exchange(seen_casks, true))) {
         throw InvalidHomebrewOutput{};
@@ -92,7 +92,7 @@ Result<HomebrewSample> parse_homebrew(std::string_view output) try {
 
   const auto formulae = document.find("formulae");
   const auto casks = document.find("casks");
-  const auto is_object = [](const nlohmann::json &value) { return value.is_object(); };
+  const auto is_object = [](const nlohmann::json& value) { return value.is_object(); };
   if (formulae == document.end() || casks == document.end() || !formulae->is_array() ||
       !casks->is_array() || !std::ranges::all_of(*formulae, is_object) ||
       !std::ranges::all_of(*casks, is_object) || formulae->size() > max_package_count ||
@@ -102,13 +102,13 @@ Result<HomebrewSample> parse_homebrew(std::string_view output) try {
   const auto formula_count = static_cast<std::uint32_t>(formulae->size());
   const auto cask_count = static_cast<std::uint32_t>(casks->size());
   return HomebrewSample{formula_count + cask_count, formula_count, cask_count};
-} catch (const InvalidHomebrewOutput &) {
+} catch (const InvalidHomebrewOutput&) {
   return std::unexpected(invalid);
-} catch (const std::bad_alloc &) {
+} catch (const std::bad_alloc&) {
   return std::unexpected(ProbeError{ErrorCode::system_failure, ENOMEM});
 }
 
-std::string_view next_field(std::string_view &line) noexcept {
+std::string_view next_field(std::string_view& line) noexcept {
   constexpr std::string_view whitespace = " \t";
   const auto start = line.find_first_not_of(whitespace);
   if (start == std::string_view::npos) {
@@ -160,9 +160,9 @@ Result<PacmanSample> parse_pacman(std::string_view output) noexcept {
 }
 } // namespace
 
-Result<HomebrewSample> sample_homebrew(const std::string &executable,
+Result<HomebrewSample> sample_homebrew(const std::string& executable,
                                        std::chrono::milliseconds timeout,
-                                       const std::stop_token &stop) {
+                                       const std::stop_token& stop) {
   const std::array<std::string, 2> arguments{"outdated", "--json=v2"};
   const auto command =
       run_provider(executable, arguments, timeout, stop, "HOMEBREW_NO_AUTO_UPDATE=1");
@@ -175,8 +175,8 @@ Result<HomebrewSample> sample_homebrew(const std::string &executable,
   return parse_homebrew(command->output);
 }
 
-Result<PacmanSample> sample_pacman(const std::string &executable, std::chrono::milliseconds timeout,
-                                   const std::stop_token &stop) {
+Result<PacmanSample> sample_pacman(const std::string& executable, std::chrono::milliseconds timeout,
+                                   const std::stop_token& stop) {
   const std::array<std::string, 1> arguments{"--nocolor"};
   const auto command = run_provider(executable, arguments, timeout, stop, {});
   if (!command) {

@@ -81,10 +81,10 @@ public:
     std::filesystem::remove_all(directory_, error);
   }
 
-  TestDirectory(const TestDirectory &) = delete;
-  TestDirectory &operator=(const TestDirectory &) = delete;
+  TestDirectory(const TestDirectory&) = delete;
+  TestDirectory& operator=(const TestDirectory&) = delete;
 
-  [[nodiscard]] std::string fixture(const std::filesystem::path &program,
+  [[nodiscard]] std::string fixture(const std::filesystem::path& program,
                                     std::string_view name) const {
     const auto link = directory_ / name;
     std::filesystem::create_symlink(program, link);
@@ -105,12 +105,12 @@ bool check(bool condition, std::string_view problem) {
 }
 
 template <class Sample>
-bool error_is(const statwell::Result<Sample> &result, ErrorCode error, int native_code = 0) {
+bool error_is(const statwell::Result<Sample>& result, ErrorCode error, int native_code = 0) {
   return !result && result.error().code == error && result.error().native_code == native_code;
 }
 
 int emit_fixture(std::string_view name, std::span<const Fixture> fixtures) {
-  for (const auto &fixture : fixtures) {
+  for (const auto& fixture : fixtures) {
     if (fixture.name == name) {
       if (!fixture.output.empty()) {
         std::cout.write(fixture.output.data(), static_cast<std::streamsize>(fixture.output.size()));
@@ -142,16 +142,16 @@ int emit_fixture(std::string_view name, std::span<const Fixture> fixtures) {
   return 126;
 }
 
-bool check_homebrew(const std::filesystem::path &program) {
+bool check_homebrew(const std::filesystem::path& program) {
   using statwell::sample_homebrew;
   const TestDirectory directory;
 
-  const char *const variable = "HOMEBREW_NO_AUTO_UPDATE";
+  const char* const variable = "HOMEBREW_NO_AUTO_UPDATE";
   if (setenv(variable, "", 1) != 0) {
     return false;
   }
   const auto valid = sample_homebrew(directory.fixture(program, "brew-valid"), 2s);
-  const auto *const inherited = std::getenv(variable);
+  const auto* const inherited = std::getenv(variable);
   if (!check(inherited && *inherited == '\0', "leave the parent environment intact")) {
     return false;
   }
@@ -205,7 +205,7 @@ bool check_homebrew(const std::filesystem::path &program) {
                "enforce the package timeout bounds");
 }
 
-bool check_pacman(const std::filesystem::path &program) {
+bool check_pacman(const std::filesystem::path& program) {
   using statwell::sample_pacman;
   const TestDirectory directory;
 
@@ -258,10 +258,10 @@ bool check_pacman(const std::filesystem::path &program) {
 }
 } // namespace
 
-int main(int argc, char **argv) try {
+int main(int argc, char** argv) try {
   const std::string name = std::filesystem::path(argv[0]).filename().string();
   if (name.starts_with("brew-")) {
-    const auto *const setting = std::getenv("HOMEBREW_NO_AUTO_UPDATE");
+    const auto* const setting = std::getenv("HOMEBREW_NO_AUTO_UPDATE");
     if (!setting || std::string_view(setting) != "1") {
       return 125;
     }
@@ -291,7 +291,7 @@ int main(int argc, char **argv) try {
   }
   std::cerr << "expected the homebrew or pacman provider test\n";
   return EXIT_FAILURE;
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << "provider contract failed: " << error.what() << '\n';
   return EXIT_FAILURE;
 }

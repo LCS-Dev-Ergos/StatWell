@@ -145,7 +145,7 @@ int main() try {
   test_projection();
   test_freshness_identity();
   test_delivery_and_payload();
-} catch (const std::exception &) {
+} catch (const std::exception&) {
   std::cerr << "Unexpected watch state test failure\n";
   return EXIT_FAILURE;
 }

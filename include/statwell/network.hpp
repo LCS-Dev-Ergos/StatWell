@@ -37,8 +37,8 @@ read_network_counters(std::string_view interface_name) noexcept;
 /// Computes rates for the supplied elapsed time in seconds.
 /// Returns unavailable for a counter rollback, a nonpositive or nonfinite interval,
 /// or a nonfinite rate. A successful interval with no traffic yields zero.
-[[nodiscard]] Result<NetworkSample> derive_network(const NetworkCounters &before,
-                                                   const NetworkCounters &after,
+[[nodiscard]] Result<NetworkSample> derive_network(const NetworkCounters& before,
+                                                   const NetworkCounters& after,
                                                    std::chrono::duration<double> elapsed) noexcept;
 
 /// Maintains a counter and time baseline for one interface. Serialize calls on each instance.
@@ -53,7 +53,7 @@ public:
   /// Copies each successful observation and its steady-clock time into the baseline.
   /// The first reading, a nonincreasing timestamp or a counter rollback reports unavailable
   /// and establishes a new baseline. A supplied read error preserves the old baseline.
-  [[nodiscard]] Result<NetworkSample> observe(const Result<NetworkCounters> &counters,
+  [[nodiscard]] Result<NetworkSample> observe(const Result<NetworkCounters>& counters,
                                               std::chrono::steady_clock::time_point now) noexcept;
 
 private:

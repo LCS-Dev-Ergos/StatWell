@@ -77,7 +77,7 @@ constexpr statwell::detail::SampleSources sources{
       record(Event::load);
       return statwell::LoadSample{1, 2, 3};
     },
-    .read_disk = [](const std::string &path) noexcept -> statwell::Result<statwell::DiskSample> {
+    .read_disk = [](const std::string& path) noexcept -> statwell::Result<statwell::DiskSample> {
       record(Event::disk);
       fixture.disk_path = path;
       return statwell::DiskSample{600, 500};
@@ -107,12 +107,12 @@ constexpr statwell::detail::SampleSources sources{
         },
 };
 
-template <class T> const T *value_for(const MetricReading &reading, Metric metric) {
+template <class T> const T* value_for(const MetricReading& reading, Metric metric) {
   expect(reading.metric == metric, "The metric batch follows the declared metric order");
   return reading.value ? std::get_if<T>(&*reading.value) : nullptr;
 }
 
-bool has_error(const MetricReading &reading, Metric metric, ErrorCode code, int native_code = 0) {
+bool has_error(const MetricReading& reading, Metric metric, ErrorCode code, int native_code = 0) {
   return reading.metric == metric && !reading.value && reading.value.error().code == code &&
          reading.value.error().native_code == native_code;
 }
@@ -123,10 +123,10 @@ void check_default_batch() {
   const auto batch = statwell::detail::sample_with_sources(options, sources);
   expect(batch.captured_at_unix_ms == 125'456, "The capture time is in Unix milliseconds");
   expect(batch.readings.size() == 5, "The default selection includes the five baseline metrics");
-  const auto *cpu = value_for<statwell::CpuSample>(batch.readings[0], Metric::cpu);
-  const auto *memory = value_for<statwell::MemorySample>(batch.readings[1], Metric::memory);
-  const auto *load = value_for<statwell::LoadSample>(batch.readings[2], Metric::load);
-  const auto *disk = value_for<statwell::DiskSample>(batch.readings[3], Metric::disk);
+  const auto* cpu = value_for<statwell::CpuSample>(batch.readings[0], Metric::cpu);
+  const auto* memory = value_for<statwell::MemorySample>(batch.readings[1], Metric::memory);
+  const auto* load = value_for<statwell::LoadSample>(batch.readings[2], Metric::load);
+  const auto* disk = value_for<statwell::DiskSample>(batch.readings[3], Metric::disk);
   expect(cpu != nullptr && cpu->total_percent == 50.0, "Default CPU reading retains its type");
   expect(memory != nullptr && memory->total_bytes == 300, "Memory retains its typed reading");
   expect(load != nullptr && load->one_minute == 1, "Load retains its typed reading");
@@ -155,8 +155,8 @@ void check_shared_interval() {
   options.interval = 75ms;
   const auto batch = statwell::detail::sample_with_sources(options, sources);
   expect(batch.readings.size() == 2, "Only two rate metrics were selected");
-  const auto *cpu = value_for<statwell::CpuSample>(batch.readings[0], Metric::cpu);
-  const auto *network = value_for<statwell::NetworkSample>(batch.readings[1], Metric::network);
+  const auto* cpu = value_for<statwell::CpuSample>(batch.readings[0], Metric::cpu);
+  const auto* network = value_for<statwell::NetworkSample>(batch.readings[1], Metric::network);
   expect(cpu != nullptr && cpu->total_percent == 50.0,
          "CPU derives a reading across the shared wait");
   const double measured_seconds = std::chrono::duration<double>(2s + 20us).count();
@@ -242,7 +242,7 @@ int main() try {
              statwell::metric_name(Metric::network) == "network" &&
              !statwell::parse_metric("unrecognized"),
          "Metric name lookup agrees with the supported vocabulary");
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
   return EXIT_FAILURE;
 }

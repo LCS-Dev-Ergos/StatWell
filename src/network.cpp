@@ -82,13 +82,13 @@ Result<NetworkCounters> read_native_counters(std::string_view interface_name) no
 }
 #elif defined(__linux__)
 Result<NetworkCounters> read_native_counters(std::string_view interface_name) noexcept {
-  ifaddrs *raw = nullptr;
+  ifaddrs* raw = nullptr;
   if (getifaddrs(&raw) != 0) {
     return std::unexpected(ProbeError{ErrorCode::system_failure, errno});
   }
   const std::unique_ptr<ifaddrs, decltype(&freeifaddrs)> interfaces(raw, freeifaddrs);
   bool up = false;
-  for (const auto *entry = interfaces.get(); entry != nullptr; entry = entry->ifa_next) {
+  for (const auto* entry = interfaces.get(); entry != nullptr; entry = entry->ifa_next) {
     if (entry->ifa_name != nullptr && entry->ifa_addr != nullptr &&
         entry->ifa_addr->sa_family == AF_PACKET && interface_name == entry->ifa_name) {
       up = (entry->ifa_flags & IFF_UP) != 0;
@@ -144,7 +144,7 @@ Result<NetworkCounters> detail::parse_net_dev_line(NetDevRow row) noexcept {
   line.remove_prefix(separator + 1);
 
   std::array<std::uint64_t, 16> fields{};
-  for (auto &value : fields) {
+  for (auto& value : fields) {
     line = trim(line);
     if (line.empty()) {
       return std::unexpected(invalid_input);
@@ -153,8 +153,8 @@ Result<NetworkCounters> detail::parse_net_dev_line(NetDevRow row) noexcept {
     if (const auto end = line.find_first_of(whitespace); end != std::string_view::npos) {
       token.remove_suffix(token.size() - end);
     }
-    const auto *const begin = token.data();
-    const auto *const end = begin + token.size();
+    const auto* const begin = token.data();
+    const auto* const end = begin + token.size();
     const auto [parsed, error] = std::from_chars(begin, end, value);
     if (error != std::errc{} || parsed != end) {
       return std::unexpected(invalid_input);
@@ -175,7 +175,7 @@ Result<NetworkCounters> read_network_counters(std::string_view interface_name) n
   return read_native_counters(interface_name);
 }
 
-Result<NetworkSample> derive_network(const NetworkCounters &before, const NetworkCounters &after,
+Result<NetworkSample> derive_network(const NetworkCounters& before, const NetworkCounters& after,
                                      std::chrono::duration<double> elapsed) noexcept {
   const double seconds = elapsed.count();
   if (seconds <= 0.0 || !std::isfinite(seconds) || after.received_bytes < before.received_bytes ||
@@ -199,7 +199,7 @@ Result<NetworkSample> NetworkProbe::sample() noexcept {
   return observe(counters, std::chrono::steady_clock::now());
 }
 
-Result<NetworkSample> NetworkProbe::observe(const Result<NetworkCounters> &counters,
+Result<NetworkSample> NetworkProbe::observe(const Result<NetworkCounters>& counters,
                                             std::chrono::steady_clock::time_point now) noexcept {
   if (!counters) {
     return std::unexpected(counters.error());

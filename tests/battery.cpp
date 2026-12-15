@@ -34,7 +34,7 @@ bool check(bool condition, std::string_view description) {
   return condition;
 }
 
-bool reports(const Result<BatterySample> &sample, ErrorCode error, int native_code = 0) {
+bool reports(const Result<BatterySample>& sample, ErrorCode error, int native_code = 0) {
   return !sample && sample.error().code == error && sample.error().native_code == native_code;
 }
 
@@ -81,8 +81,8 @@ public:
     std::filesystem::remove_all(path_, error);
   }
 
-  TemporarySupplies(const TemporarySupplies &) = delete;
-  TemporarySupplies &operator=(const TemporarySupplies &) = delete;
+  TemporarySupplies(const TemporarySupplies&) = delete;
+  TemporarySupplies& operator=(const TemporarySupplies&) = delete;
 
   void write(std::string_view supply, std::string_view attribute, std::string_view value) const {
     const auto directory = std::filesystem::path(path_) / supply;
@@ -99,7 +99,7 @@ public:
     return statwell::detail::sample_linux_battery(path_.c_str());
   }
 
-  [[nodiscard]] const std::string &path() const { return path_; }
+  [[nodiscard]] const std::string& path() const { return path_; }
 
 private:
   std::string path_;
@@ -186,7 +186,7 @@ int main() try {
   }
 #endif
   return EXIT_SUCCESS;
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << "battery contract test failed: " << error.what() << '\n';
   return EXIT_FAILURE;
 }

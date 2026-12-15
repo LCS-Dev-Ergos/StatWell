@@ -40,9 +40,9 @@ struct HomebrewSample {
 /// timeout, cancellation and excessive output return system_failure with a native error, signal or
 /// exit code. Timeout, cancellation and stdout beyond 4 MiB use ETIMEDOUT, ECANCELED and EOVERFLOW.
 [[nodiscard]] Result<HomebrewSample>
-sample_homebrew(const std::string &executable = default_homebrew_bin,
+sample_homebrew(const std::string& executable = default_homebrew_bin,
                 std::chrono::milliseconds timeout = default_package_timeout,
-                const std::stop_token &stop = {});
+                const std::stop_token& stop = {});
 
 /// Number of update rows reported by checkupdates.
 struct PacmanSample {
@@ -60,7 +60,7 @@ struct PacmanSample {
 /// Uses the same 100 to 60,000 ms collection timeout, 4 MiB limit, cancellation
 /// and native process error reporting as sample_homebrew.
 [[nodiscard]] Result<PacmanSample>
-sample_pacman(const std::string &executable = default_checkupdates_bin,
+sample_pacman(const std::string& executable = default_checkupdates_bin,
               std::chrono::milliseconds timeout = default_package_timeout,
-              const std::stop_token &stop = {});
+              const std::stop_token& stop = {});
 } // namespace statwell

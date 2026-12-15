@@ -32,7 +32,7 @@
 #include <pthread.h>
 #include <sys/syscall.h>
 
-extern char **environ;
+extern char** environ;
 #endif
 
 namespace statwell::detail {
@@ -43,8 +43,8 @@ using namespace std::chrono_literals;
 class FileDescriptor {
 public:
   FileDescriptor() = default;
-  FileDescriptor(const FileDescriptor &) = delete;
-  FileDescriptor &operator=(const FileDescriptor &) = delete;
+  FileDescriptor(const FileDescriptor&) = delete;
+  FileDescriptor& operator=(const FileDescriptor&) = delete;
   ~FileDescriptor() { reset(); }
 
   [[nodiscard]] int get() const noexcept { return value_; }
@@ -60,7 +60,7 @@ private:
   int value_{-1};
 };
 
-int make_pipe(FileDescriptor &read_end, FileDescriptor &write_end) noexcept {
+int make_pipe(FileDescriptor& read_end, FileDescriptor& write_end) noexcept {
   int descriptors[2];
 #if defined(__APPLE__)
   // Darwin sets close-on-exec separately. Concurrent launches here use CLOEXEC_DEFAULT.
@@ -74,7 +74,7 @@ int make_pipe(FileDescriptor &read_end, FileDescriptor &write_end) noexcept {
   write_end.reset(descriptors[1]);
 
   // Redirections have to work even if the caller initially has a standard fd closed.
-  for (auto *endpoint : {&read_end, &write_end}) {
+  for (auto* endpoint : {&read_end, &write_end}) {
     if (endpoint->get() < 3) {
       const int moved = fcntl(endpoint->get(), F_DUPFD_CLOEXEC, 3);
       if (moved < 0) {
@@ -126,8 +126,8 @@ bool group_has_live_members(pid_t group) noexcept {
 class ChildProcess {
 public:
   ChildProcess() = default;
-  ChildProcess(const ChildProcess &) = delete;
-  ChildProcess &operator=(const ChildProcess &) = delete;
+  ChildProcess(const ChildProcess&) = delete;
+  ChildProcess& operator=(const ChildProcess&) = delete;
   ~ChildProcess() { finish(); }
 
   [[nodiscard]] pid_t pid() const noexcept { return pid_; }
@@ -174,8 +174,8 @@ private:
 #if defined(__APPLE__)
 struct SpawnOptions {
   SpawnOptions() = default;
-  SpawnOptions(const SpawnOptions &) = delete;
-  SpawnOptions &operator=(const SpawnOptions &) = delete;
+  SpawnOptions(const SpawnOptions&) = delete;
+  SpawnOptions& operator=(const SpawnOptions&) = delete;
 
   ~SpawnOptions() {
     if (actions_ready) {
@@ -224,9 +224,9 @@ struct SpawnOptions {
   bool attributes_ready{false};
 };
 
-int launch(const char *executable, char *const *argv, char *const *environment,
-           FileDescriptor &output_read, FileDescriptor &output_write, FileDescriptor &,
-           ChildProcess &child) noexcept {
+int launch(const char* executable, char* const* argv, char* const* environment,
+           FileDescriptor& output_read, FileDescriptor& output_write, FileDescriptor&,
+           ChildProcess& child) noexcept {
   SpawnOptions options;
   if (const int code = options.configure(output_read.get(), output_write.get()); code != 0) {
     return code;
@@ -317,7 +317,7 @@ int close_inherited() noexcept {
   }
 }
 
-[[noreturn]] void exec_child(const char *executable, char *const *argv, char *const *environment,
+[[noreturn]] void exec_child(const char* executable, char* const* argv, char* const* environment,
                              int output_fd, int error_fd) noexcept {
   if (setpgid(0, 0) < 0 || dup2(output_fd, STDOUT_FILENO) < 0) {
     child_failed(error_fd, errno);
@@ -351,8 +351,8 @@ int close_inherited() noexcept {
   child_failed(child_error_fd, errno);
 }
 
-int launch(const char *executable, char *const *argv, char *const *environment, FileDescriptor &,
-           FileDescriptor &output_write, FileDescriptor &error_read, ChildProcess &child) noexcept {
+int launch(const char* executable, char* const* argv, char* const* environment, FileDescriptor&,
+           FileDescriptor& output_write, FileDescriptor& error_read, ChildProcess& child) noexcept {
   FileDescriptor error_write;
   if (const int code = make_pipe(error_read, error_write); code != 0) {
     return code;
@@ -391,8 +391,8 @@ int launch(const char *executable, char *const *argv, char *const *environment, 
 }
 #endif
 
-void collect(ChildProcess &child, std::size_t max_output, Clock::time_point deadline,
-             const std::stop_token &stop, ProcessResult &result, int output, int exec_error) {
+void collect(ChildProcess& child, std::size_t max_output, Clock::time_point deadline,
+             const std::stop_token& stop, ProcessResult& result, int output, int exec_error) {
   siginfo_t terminal{};
   std::size_t error_bytes = 0;
   int launch_code = 0;
@@ -442,7 +442,7 @@ void collect(ChildProcess &child, std::size_t max_output, Clock::time_point dead
     }
 
     if (descriptors[1].revents != 0) {
-      auto *const data = reinterpret_cast<char *>(&launch_code);
+      auto* const data = reinterpret_cast<char*>(&launch_code);
       const auto count = read(exec_error, data + error_bytes, sizeof(launch_code) - error_bytes);
       if (count > 0) {
         error_bytes += static_cast<std::size_t>(count);
@@ -487,13 +487,13 @@ ProcessResult failure(ProcessStatus status, int native_code = 0) {
   return {status, {}, -1, native_code};
 }
 
-bool contains_nul(const std::string &text) noexcept { return text.find('\0') != std::string::npos; }
+bool contains_nul(const std::string& text) noexcept { return text.find('\0') != std::string::npos; }
 } // namespace
 
-ProcessResult run_package_process(const std::string &executable,
+ProcessResult run_package_process(const std::string& executable,
                                   std::span<const std::string> arguments, std::size_t max_output,
-                                  Clock::time_point deadline, const std::stop_token &stop,
-                                  const std::string &assignment) try {
+                                  Clock::time_point deadline, const std::stop_token& stop,
+                                  const std::string& assignment) try {
   const auto separator = assignment.find('=');
   if (!assignment.empty() &&
       (separator == std::string::npos || separator == 0 || contains_nul(assignment))) {
@@ -520,18 +520,18 @@ ProcessResult run_package_process(const std::string &executable,
   }
 
   // The POSIX exec interfaces take mutable pointers but never modify these strings.
-  std::vector<char *> argv{const_cast<char *>(executable.c_str())};
-  for (const auto &argument : arguments) {
-    argv.push_back(const_cast<char *>(argument.c_str()));
+  std::vector<char*> argv{const_cast<char*>(executable.c_str())};
+  for (const auto& argument : arguments) {
+    argv.push_back(const_cast<char*>(argument.c_str()));
   }
   argv.push_back(nullptr);
 
 #if defined(__APPLE__)
-  auto *environment = *_NSGetEnviron();
+  auto* environment = *_NSGetEnviron();
 #else
-  auto *environment = environ;
+  auto* environment = environ;
 #endif
-  std::vector<char *> child_environment;
+  std::vector<char*> child_environment;
   if (!assignment.empty()) {
     const std::string_view prefix(assignment.data(), separator + 1);
     for (auto entry = environment; entry && *entry; ++entry) {
@@ -539,7 +539,7 @@ ProcessResult run_package_process(const std::string &executable,
         child_environment.push_back(*entry);
       }
     }
-    child_environment.push_back(const_cast<char *>(assignment.c_str()));
+    child_environment.push_back(const_cast<char*>(assignment.c_str()));
     child_environment.push_back(nullptr);
     environment = child_environment.data();
   }
@@ -574,9 +574,9 @@ ProcessResult run_package_process(const std::string &executable,
     result.native_code = code;
   }
   return result;
-} catch (const std::bad_alloc &) {
+} catch (const std::bad_alloc&) {
   return failure(ProcessStatus::system_failure, ENOMEM);
-} catch (const std::length_error &) {
+} catch (const std::length_error&) {
   return failure(ProcessStatus::system_failure, EOVERFLOW);
 }
 } // namespace statwell::detail

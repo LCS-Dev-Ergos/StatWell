@@ -54,8 +54,8 @@ std::optional<std::int32_t> capacity(CFDictionaryRef description, CFStringRef ke
 class FileDescriptor {
 public:
   explicit FileDescriptor(int descriptor) noexcept : descriptor_(descriptor) {}
-  FileDescriptor(const FileDescriptor &) = delete;
-  FileDescriptor &operator=(const FileDescriptor &) = delete;
+  FileDescriptor(const FileDescriptor&) = delete;
+  FileDescriptor& operator=(const FileDescriptor&) = delete;
 
   ~FileDescriptor() {
     if (descriptor_ >= 0) {
@@ -70,15 +70,15 @@ private:
 };
 
 struct DirectoryCloser {
-  void operator()(DIR *directory) const noexcept { closedir(directory); }
+  void operator()(DIR* directory) const noexcept { closedir(directory); }
 };
 
 // Every power supply attribute used here is a short scalar. Read one extra byte
 // to detect oversized records with a valid-looking prefix.
 using AttributeBuffer = std::array<char, 129>;
 
-Result<std::string_view> read_attribute(int supply, const char *name,
-                                        AttributeBuffer &buffer) noexcept {
+Result<std::string_view> read_attribute(int supply, const char* name,
+                                        AttributeBuffer& buffer) noexcept {
   const FileDescriptor file(openat(supply, name, O_RDONLY | O_CLOEXEC | O_NONBLOCK));
   if (file.get() < 0) {
     return std::unexpected(ProbeError{ErrorCode::system_failure, errno});
@@ -109,8 +109,8 @@ Result<std::string_view> read_attribute(int supply, const char *name,
 
 bool disappeared(int code) noexcept { return code == ENOENT || code == ENODEV; }
 
-Result<std::string_view> optional_attribute(int supply, const char *name,
-                                            AttributeBuffer &buffer) noexcept {
+Result<std::string_view> optional_attribute(int supply, const char* name,
+                                            AttributeBuffer& buffer) noexcept {
   auto value = read_attribute(supply, name, buffer);
   if (!value && (disappeared(value.error().native_code) || value.error().native_code == ENODATA ||
                  value.error().native_code == EOPNOTSUPP)) {
@@ -119,7 +119,7 @@ Result<std::string_view> optional_attribute(int supply, const char *name,
   return value;
 }
 
-Result<BatterySample> read_linux_battery(int supply, AttributeBuffer &buffer) noexcept {
+Result<BatterySample> read_linux_battery(int supply, AttributeBuffer& buffer) noexcept {
   const auto capacity = read_attribute(supply, "capacity", buffer);
   if (!capacity) {
     return std::unexpected(capacity.error());
@@ -158,7 +158,7 @@ Result<BatterySample> detail::derive_battery(std::int32_t current, std::int32_t 
 }
 
 #if defined(__linux__)
-Result<BatterySample> detail::sample_linux_battery(const char *power_supply_path) noexcept {
+Result<BatterySample> detail::sample_linux_battery(const char* power_supply_path) noexcept {
   const std::unique_ptr<DIR, DirectoryCloser> directory(opendir(power_supply_path));
   if (!directory) {
     const int native_code = errno;
@@ -176,7 +176,7 @@ Result<BatterySample> detail::sample_linux_battery(const char *power_supply_path
   bool external_power = false;
   while (true) {
     errno = 0;
-    const auto *entry = readdir(directory.get());
+    const auto* entry = readdir(directory.get());
     if (entry == nullptr) {
       if (errno != 0) {
         return std::unexpected(ProbeError{ErrorCode::system_failure, errno});

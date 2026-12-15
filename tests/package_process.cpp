@@ -56,7 +56,7 @@ bool write_text(int descriptor, std::string_view text) {
   return true;
 }
 
-int run_fixture(const char *mode, int argc, char **argv) {
+int run_fixture(const char* mode, int argc, char** argv) {
   const std::string_view name(mode);
   if (name == "echo" && argc == 4) {
     return write_text(STDOUT_FILENO, argv[3]) ? 7 : 126;
@@ -136,8 +136,8 @@ public:
     path = std::move(pattern);
   }
 
-  TemporaryDirectory(const TemporaryDirectory &) = delete;
-  TemporaryDirectory &operator=(const TemporaryDirectory &) = delete;
+  TemporaryDirectory(const TemporaryDirectory&) = delete;
+  TemporaryDirectory& operator=(const TemporaryDirectory&) = delete;
 
   ~TemporaryDirectory() {
     std::error_code error;
@@ -147,7 +147,7 @@ public:
   std::filesystem::path path;
 };
 
-bool check_exec(const std::string &executable, const TemporaryDirectory &directory) {
+bool check_exec(const std::string& executable, const TemporaryDirectory& directory) {
   const std::array<std::string, 3> echo{"--child", "echo", "a; b $(false)"};
   const auto echoed = run_package_process(executable, echo, echo.back().size(), Clock::now() + 2s);
   if (echoed.status != ProcessStatus::exited || echoed.exit_code != 7 ||
@@ -183,7 +183,7 @@ bool check_exec(const std::string &executable, const TemporaryDirectory &directo
                "embedded NUL arguments must be rejected");
 }
 
-bool check_signal_policy(const std::string &executable) {
+bool check_signal_policy(const std::string& executable) {
   struct sigaction ignored{};
   ignored.sa_handler = SIG_IGN;
   sigemptyset(&ignored.sa_mask);
@@ -216,7 +216,7 @@ bool check_signal_policy(const std::string &executable) {
   return true;
 }
 
-bool check_descriptors(const std::string &executable) {
+bool check_descriptors(const std::string& executable) {
   const int file = open("/dev/null", O_RDONLY);
   if (file < 0) {
     return check(false, "could not open a synthetic inherited descriptor");
@@ -248,7 +248,7 @@ bool check_descriptors(const std::string &executable) {
 volatile std::sig_atomic_t interrupted = 0;
 void on_interrupt(int) { interrupted = 1; }
 
-bool check_limits(const std::string &executable) {
+bool check_limits(const std::string& executable) {
   std::stop_source stopped;
   stopped.request_stop();
   const auto skipped = run_package_process("/missing/statwell-fixture", {}, 0, Clock::now() + 2s,
@@ -298,7 +298,7 @@ bool check_limits(const std::string &executable) {
                "stdout EOF and signal interruptions must preserve the deadline");
 }
 
-bool check_descendants(const std::string &executable, const TemporaryDirectory &directory) {
+bool check_descendants(const std::string& executable, const TemporaryDirectory& directory) {
   const std::array<std::string, 3> on_success{"--child", "group-success",
                                               (directory.path / "ok").string()};
   const auto exited = run_package_process(executable, on_success, 16, Clock::now() + 2s);
@@ -318,7 +318,7 @@ bool check_descendants(const std::string &executable, const TemporaryDirectory &
 }
 } // namespace
 
-int main(int argc, char **argv) try {
+int main(int argc, char** argv) try {
   if (argc >= 3 && std::string_view(argv[1]) == "--child") {
     return run_fixture(argv[2], argc, argv);
   }
@@ -329,7 +329,7 @@ int main(int argc, char **argv) try {
                  check_descendants(executable, directory)
              ? EXIT_SUCCESS
              : EXIT_FAILURE;
-} catch (const std::exception &error) {
+} catch (const std::exception& error) {
   std::cerr << "process contract failed: " << error.what() << '\n';
   return EXIT_FAILURE;
 }

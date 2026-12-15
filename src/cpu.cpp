@@ -27,7 +27,7 @@ namespace {
 constexpr ProbeError invalid_input{ErrorCode::invalid_input};
 constexpr ProbeError unavailable{ErrorCode::unavailable};
 
-std::string_view next_field(std::string_view &line) noexcept {
+std::string_view next_field(std::string_view& line) noexcept {
   constexpr std::string_view whitespace = " \t\r";
   const auto start = line.find_first_not_of(whitespace);
   if (start == std::string_view::npos) {
@@ -43,7 +43,7 @@ std::string_view next_field(std::string_view &line) noexcept {
   return field;
 }
 
-bool add_ticks(std::uint64_t &total, std::uint64_t extra) noexcept {
+bool add_ticks(std::uint64_t& total, std::uint64_t extra) noexcept {
   if (extra > std::numeric_limits<std::uint64_t>::max() - total) {
     return false;
   }
@@ -54,8 +54,8 @@ bool add_ticks(std::uint64_t &total, std::uint64_t extra) noexcept {
 #if defined(__APPLE__)
 struct ProcessorLoad {
   ProcessorLoad() = default;
-  ProcessorLoad(const ProcessorLoad &) = delete;
-  ProcessorLoad &operator=(const ProcessorLoad &) = delete;
+  ProcessorLoad(const ProcessorLoad&) = delete;
+  ProcessorLoad& operator=(const ProcessorLoad&) = delete;
 
   ~ProcessorLoad() {
     if (ticks != nullptr) {
@@ -86,8 +86,8 @@ Result<CpuTicks> detail::parse_proc_stat(std::string_view line) noexcept {
   std::size_t populated = 0;
   for (auto field = next_field(line); !field.empty(); field = next_field(line)) {
     std::uint64_t ticks = 0;
-    const auto *const begin = field.data();
-    const auto *const end = begin + field.size();
+    const auto* const begin = field.data();
+    const auto* const end = begin + field.size();
     const auto [parsed, error] = std::from_chars(begin, end, ticks);
     if (error != std::errc{} || parsed != end) {
       return std::unexpected(invalid_input);
@@ -129,7 +129,7 @@ Result<CpuTicks> read_cpu_ticks() noexcept {
 
   CpuTicks aggregate{};
   for (natural_t processor = 0; processor < processors; ++processor) {
-    const auto *const ticks = load.ticks + static_cast<std::size_t>(processor) * CPU_STATE_MAX;
+    const auto* const ticks = load.ticks + static_cast<std::size_t>(processor) * CPU_STATE_MAX;
     aggregate.user += static_cast<std::uint32_t>(ticks[CPU_STATE_USER]);
     aggregate.system += static_cast<std::uint32_t>(ticks[CPU_STATE_SYSTEM]);
     aggregate.idle += static_cast<std::uint32_t>(ticks[CPU_STATE_IDLE]);
@@ -161,7 +161,7 @@ Result<CpuTicks> read_cpu_ticks() noexcept {
 #endif
 }
 
-Result<CpuSample> derive_cpu(const CpuTicks &before, const CpuTicks &after) noexcept {
+Result<CpuSample> derive_cpu(const CpuTicks& before, const CpuTicks& after) noexcept {
   if (after.user < before.user || after.system < before.system || after.idle < before.idle ||
       after.nice < before.nice) {
     return std::unexpected(unavailable);
@@ -181,7 +181,7 @@ Result<CpuSample> derive_cpu(const CpuTicks &before, const CpuTicks &after) noex
 
 Result<CpuSample> CpuProbe::sample() noexcept { return observe(read_cpu_ticks()); }
 
-Result<CpuSample> CpuProbe::observe(const Result<CpuTicks> &current) noexcept {
+Result<CpuSample> CpuProbe::observe(const Result<CpuTicks>& current) noexcept {
   if (!current) {
     return std::unexpected(current.error());
   }
