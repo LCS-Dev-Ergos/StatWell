@@ -34,6 +34,16 @@ The optional [Makefile](../Makefile) runs the same presets. Use `make configure`
 
 `make check` always runs the [full Debug check](#run-the-full-check) used by CI, regardless of `PROFILE`.
 
+## Work in VS Code
+
+Open the checkout root and install the [recommended extensions](../.vscode/extensions.json). Make, CMake, Ninja, clangd and the compiler must be on the editor's path. Use a clangd version matching [the formatter pin](../tools/clang-format.version) for consistent manual formatting. Format on save is off.
+
+Run **StatWell: Configure Debug** once to generate `builds/debug/compile_commands.json`. Restart clangd if it opened files before the database existed. [Workspace settings](../.vscode/settings.json) keep clangd on Debug even when you select another preset in CMake Tools.
+
+The default [build and test tasks](../.vscode/tasks.json) use Debug. The sanitizer tasks build or test each instrumented profile separately. **StatWell: Check** runs the full local check used by CI.
+
+[CodeLLDB launches](../.vscode/launch.json) build their targets first. **StatWell: Sample** takes a CPU and memory sample. **StatWell: Sampling Tests** runs the sampling contract executable. Each foreground daemon uses `builds/<profile>/runtime` in the checkout, which must meet the [runtime directory requirements](Snapshot-Protocol.md#runtime-directory-and-cache). Pass the same absolute directory to a snapshot reader. The sanitizer launches use the same runtime options as their test presets.
+
 ## Run the Sanitizers
 
 Use a compiler and standard library with the corresponding sanitizer runtime. Configure and run each suite separately. The test presets stop an affected process on its first sanitizer error and print failing test output.

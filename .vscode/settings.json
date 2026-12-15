@@ -1,0 +1,22 @@
+{
+  "[cpp]": {
+    "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+    "editor.formatOnSave": false,
+    "editor.rulers": [100],
+    "editor.insertSpaces": true,
+    "editor.tabSize": 2
+  },
+  "clangd.arguments": [
+    "--compile-commands-dir=${workspaceFolder}/builds/debug",
+    "--header-insertion=never",
+    "--background-index",
+    "--clang-tidy"
+  ],
+  "clangd.fallbackFlags": ["-std=c++23"],
+  "cmake.useCMakePresets": "always",
+  "cmake.configureOnOpen": false,
+  "search.exclude": {
+    "build": true,
+    "builds": true
+  }
+}

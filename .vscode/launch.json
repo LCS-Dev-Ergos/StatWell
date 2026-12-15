@@ -1,0 +1,46 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "StatWell: Sample",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/builds/debug/statwell",
+      "args": ["sample", "--metric", "cpu", "--metric", "memory", "--format", "json"],
+      "preLaunchTask": "StatWell: Build Debug"
+    },
+    {
+      "name": "StatWell: Daemon",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/builds/debug/statwell",
+      "args": ["daemon", "--runtime-dir", "${workspaceFolder}/builds/debug/runtime"],
+      "preLaunchTask": "StatWell: Build Debug"
+    },
+    {
+      "name": "StatWell: Daemon ASan + UBSan",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/builds/asan-ubsan/statwell",
+      "args": ["daemon", "--runtime-dir", "${workspaceFolder}/builds/asan-ubsan/runtime"],
+      "preLaunchTask": "StatWell: Build ASan + UBSan",
+      "envFile": "${workspaceFolder}/.vscode/sanitizers.env"
+    },
+    {
+      "name": "StatWell: Daemon TSan",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/builds/tsan/statwell",
+      "args": ["daemon", "--runtime-dir", "${workspaceFolder}/builds/tsan/runtime"],
+      "preLaunchTask": "StatWell: Build TSan",
+      "envFile": "${workspaceFolder}/.vscode/thread_sanitizer.env"
+    },
+    {
+      "name": "StatWell: Sampling Tests",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/builds/debug/sample_test",
+      "preLaunchTask": "StatWell: Build Debug"
+    }
+  ]
+}

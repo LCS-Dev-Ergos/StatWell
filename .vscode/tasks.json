@@ -1,0 +1,66 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "StatWell: Configure Debug",
+      "type": "process",
+      "command": "make",
+      "args": ["configure", "PROFILE=debug"],
+      "problemMatcher": []
+    },
+    {
+      "label": "StatWell: Build Debug",
+      "type": "process",
+      "command": "make",
+      "args": ["build", "PROFILE=debug"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "StatWell: Test Debug",
+      "type": "process",
+      "command": "make",
+      "args": ["test", "PROFILE=debug"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "StatWell: Build ASan + UBSan",
+      "type": "process",
+      "command": "make",
+      "args": ["build", "PROFILE=asan-ubsan"],
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "StatWell: Test ASan + UBSan",
+      "type": "process",
+      "command": "make",
+      "args": ["test", "PROFILE=asan-ubsan"],
+      "group": "test",
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "StatWell: Build TSan",
+      "type": "process",
+      "command": "make",
+      "args": ["build", "PROFILE=tsan"],
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "StatWell: Test TSan",
+      "type": "process",
+      "command": "make",
+      "args": ["test", "PROFILE=tsan"],
+      "group": "test",
+      "problemMatcher": "$gcc"
+    },
+    {
+      "label": "StatWell: Check",
+      "type": "process",
+      "command": "make",
+      "args": ["check"],
+      "group": "test",
+      "problemMatcher": "$gcc"
+    }
+  ]
+}
