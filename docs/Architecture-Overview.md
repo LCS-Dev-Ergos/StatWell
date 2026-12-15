@@ -30,6 +30,21 @@ cmake --install builds/release --prefix "$PWD/builds/stage"
 
 The standalone install includes the CLI, static library, public headers, MIT license and CMake package files. Use relative GNUInstallDirs destinations to keep the prefix relocatable. When embedding StatWell with `add_subdirectory`, the parent owns installation.
 
+## User Service Templates
+
+Installation places a service file under `share/statwell/services/` by default. It leaves service registration and startup to the user. Both templates run `statwell daemon` in the foreground with the default [runtime directory](Snapshot-Protocol.md#runtime-directory-and-cache). Neither enables package providers. Stop any existing publisher for that directory before starting another.
+
+| Platform | Installed File | Behavior When Loaded |
+| --- | --- | --- |
+| macOS | `dev.lcs.statwell.plist` | The per-user launch agent starts on load. `KeepAlive` requests a restart even after a clean exit. |
+| Linux | `statwell.service` | The systemd user unit restarts after a failure with a two-second delay. Its install target is `default.target`. |
+
+The files contain the absolute executable path for the installation prefix. Staging with `DESTDIR` keeps the staging root out of the command. If the prefix changes, reinstall with `cmake --install` and the new `--prefix` before using the service file. The CMake package itself remains relocatable.
+
+On macOS, validate the plist with `plutil -lint`. The original icon is installed separately as `share/statwell/statwell.icns`. On Linux, run `systemd-analyze --user verify` on the unit at its final location. Both checks accept a file path and leave the service inactive.
+
+For a staged installation, remove only the staging directory you created. If you registered a personal copy separately, unload the launch agent from the GUI domain or stop and disable the systemd user unit before removing that copy. Reload the systemd user manager after removing a unit.
+
 ## Use the Core Library
 
 The [public headers](../include/statwell/) expose individual probes, stateful counter readers and system batches. A `Result<T>` is a `std::expected<T, ProbeError>`. Check it before accessing the value. The error category is portable. The optional native code depends on the operation and platform.

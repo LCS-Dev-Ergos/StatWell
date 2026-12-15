@@ -1,0 +1,22 @@
+# Resolve --prefix at install time. DESTDIR stages files but is never part of the command.
+cmake_path(APPEND CMAKE_INSTALL_PREFIX "@CMAKE_INSTALL_BINDIR@" "statwell"
+  OUTPUT_VARIABLE statwell_executable)
+cmake_path(APPEND CMAKE_INSTALL_PREFIX "@CMAKE_INSTALL_DATADIR@" "statwell/services"
+  OUTPUT_VARIABLE statwell_services)
+
+if(statwell_executable MATCHES "[\r\n]")
+  message(FATAL_ERROR "The StatWell service executable path must fit on one line")
+endif()
+if("@CMAKE_SYSTEM_NAME@" STREQUAL "Darwin")
+  string(REPLACE "&" "&amp;" statwell_executable "${statwell_executable}")
+  string(REPLACE "<" "&lt;" statwell_executable "${statwell_executable}")
+  string(REPLACE ">" "&gt;" statwell_executable "${statwell_executable}")
+else()
+  string(REPLACE "\\" "\\\\" statwell_executable "${statwell_executable}")
+  string(REPLACE "\"" "\\\"" statwell_executable "${statwell_executable}")
+  string(REPLACE "%" "%%" statwell_executable "${statwell_executable}")
+endif()
+
+configure_file("@CMAKE_CURRENT_SOURCE_DIR@/services/@statwell_service@.in"
+  "${CMAKE_CURRENT_LIST_DIR}/@statwell_service@" @ONLY)
+file(INSTALL "${CMAKE_CURRENT_LIST_DIR}/@statwell_service@" DESTINATION "${statwell_services}")

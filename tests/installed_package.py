@@ -1,7 +1,10 @@
 """Check both exported targets after moving a staged installation."""
 
+import configparser
 import os
 from pathlib import Path
+import plistlib
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -11,13 +14,44 @@ def run(*args, **kwargs):
     subprocess.run(args, check=True, **kwargs)
 
 
+def check_service(root, stage, source):
+    """Check the final command without loading the staged service."""
+    (binary,) = (path for path in stage.rglob("statwell") if path.is_file())
+    command = [str(Path("/") / binary.relative_to(root)), "daemon"]
+    (services,) = stage.rglob("statwell/services")
+    (service,) = services.iterdir()
+    if service.stat().st_mode & 0o133:
+        raise ValueError("Service file is executable or writable by other users")
+    if sys.platform == "darwin":
+        run("plutil", "-lint", service)
+        agent = plistlib.loads(service.read_bytes())
+        if service.name != "dev.lcs.statwell.plist" or agent["Label"] != "dev.lcs.statwell":
+            raise ValueError("Unexpected launch agent identifier")
+        if agent["ProgramArguments"] != command or not (agent["RunAtLoad"] and agent["KeepAlive"]):
+            raise ValueError("Unexpected launch agent command or lifecycle")
+        icon = services.parent / "statwell.icns"
+        if icon.read_bytes() != (source / "assets/brand/statwell.icns").read_bytes():
+            raise ValueError("Installed icon differs from the original")
+    else:
+        unit = configparser.ConfigParser(interpolation=None)
+        unit.read(service)
+        if service.name != "statwell.service" or unit["Install"]["WantedBy"] != "default.target":
+            raise ValueError("Unexpected systemd user unit")
+        args = shlex.split(unit["Service"]["ExecStart"])
+        if args != [command[0].replace("%", "%%"), "daemon"] or unit["Service"]["Restart"] != "on-failure":
+            raise ValueError("Unexpected systemd command or restart policy")
+
+
 with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     prefix = root / "moved prefix"
     build = root / "consumer"
-    run("cmake", "--install", sys.argv[1], "--prefix", "/stage", env=dict(os.environ, DESTDIR=temp))
-    (root / "stage").rename(prefix)
     source = Path(__file__).resolve().parents[1]
+    stage = root / "stage & 100% <test>"
+    run("cmake", "--install", sys.argv[1], "--prefix", "/" + stage.name,
+        env=dict(os.environ, DESTDIR=temp))
+    check_service(root, stage, source)
+    stage.rename(prefix)
     (license_file,) = prefix.rglob("licenses/StatWell/LICENSE")
     if license_file.read_bytes() != (source / "LICENSE").read_bytes():
         raise RuntimeError("Installed license differs from the source license")

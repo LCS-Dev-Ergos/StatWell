@@ -18,3 +18,12 @@ install(FILES
   "${CMAKE_CURRENT_BINARY_DIR}/StatWellConfig.cmake"
   "${CMAKE_CURRENT_BINARY_DIR}/StatWellConfigVersion.cmake"
   DESTINATION "${statwell_package_dir}")
+
+if(APPLE)
+  set(statwell_service dev.lcs.statwell.plist)
+  install(FILES assets/brand/statwell.icns DESTINATION "${CMAKE_INSTALL_DATADIR}/statwell")
+else()
+  set(statwell_service statwell.service)
+endif()
+configure_file(cmake/InstallService.cmake.in InstallService.cmake @ONLY)
+install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/InstallService.cmake")

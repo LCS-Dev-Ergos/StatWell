@@ -35,6 +35,8 @@ Run `ctest --preset debug` to test the build. See [Build Profiles](docs/Verifica
 
 See [Install StatWell](docs/Architecture-Overview.md#install-statwell) to install the CLI and link the core library from a separate CMake project.
 
+The [user service templates](docs/Architecture-Overview.md#user-service-templates) support launchd on macOS and systemd on Linux. Installation leaves both inactive.
+
 ## Choose a Command
 
 | Task | Command | Behavior |
