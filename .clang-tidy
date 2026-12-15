@@ -1,3 +1,4 @@
-Checks: '-*,bugprone-*,performance-*,clang-analyzer-*'
+# StatWell uses #pragma once on both supported platforms.
+Checks: '-*,bugprone-*,performance-*,clang-analyzer-*,portability-*,-portability-avoid-pragma-once'
 WarningsAsErrors: '*'
 HeaderFilterRegex: '(^|/)(include/statwell|src)/[^/]+\.hpp$'
