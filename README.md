@@ -33,6 +33,8 @@ The default output is JSON. This example shows a successful load sample.
 
 Run `ctest --preset debug` to test the build. See [Build Profiles](docs/Verification.md#build-profiles) for other configurations and [Verification](docs/Verification.md) for the full check.
 
+See [Install StatWell](docs/Architecture-Overview.md#install-statwell) to install the CLI and link the core library from a separate CMake project.
+
 ## Choose a Command
 
 | Task | Command | Behavior |

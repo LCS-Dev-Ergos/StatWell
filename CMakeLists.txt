@@ -48,7 +48,16 @@ add_library(statwell_core STATIC
   src/core/sample.cpp)
 add_library(StatWell::statwell_core ALIAS statwell_core)
 statwell_configure_target(statwell_core)
-target_include_directories(statwell_core PUBLIC include)
+target_sources(statwell_core PUBLIC FILE_SET HEADERS BASE_DIRS include FILES
+  include/statwell/battery.hpp
+  include/statwell/cpu.hpp
+  include/statwell/disk.hpp
+  include/statwell/load.hpp
+  include/statwell/memory.hpp
+  include/statwell/network.hpp
+  include/statwell/packages.hpp
+  include/statwell/result.hpp
+  include/statwell/sample.hpp)
 target_compile_features(statwell_core PUBLIC cxx_std_23)
 target_link_libraries(statwell_core PRIVATE
   Threads::Threads
@@ -95,6 +104,10 @@ statwell_configure_target(statwell)
 target_include_directories(statwell PRIVATE src)
 target_compile_definitions(statwell PRIVATE STATWELL_VERSION="${PROJECT_VERSION}")
 target_link_libraries(statwell PRIVATE statwell_daemon statwell_watch Threads::Threads)
+
+if(PROJECT_IS_TOP_LEVEL)
+  include(cmake/Install.cmake)
+endif()
 
 # ---------------------------------- Tests ----------------------------------- #
 

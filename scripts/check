@@ -12,3 +12,4 @@ find include/statwell src tests -type f \( -name '*.hpp' -o -name '*.cpp' \) \
 python3 tests/tidy_headers.py
 find src tests -type f -name '*.cpp' -exec ./scripts/tidy -p builds/debug {} +
 ctest --preset debug
+python3 tests/installed_package.py builds/debug
