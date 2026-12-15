@@ -5,8 +5,8 @@
  */
 //===------------------------------------------------------------------------------------------===//
 
-#include "daemon_packages.hpp"
-#include "daemon.hpp"
+#include "daemon/daemon_packages.hpp"
+#include "daemon/daemon.hpp"
 
 #include "protocol/snapshot_decode.hpp"
 #include "protocol/snapshot_store.hpp"

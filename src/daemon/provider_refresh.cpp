@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/provider_refresh.cpp
+ * @file src/daemon/provider_refresh.cpp
  * @brief Queues and consumes refresh requests for one active daemon instance.
  */
 //===------------------------------------------------------------------------------------------===//

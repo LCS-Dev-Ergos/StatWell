@@ -7,8 +7,8 @@
 
 #include "sample_cli.hpp"
 
-#include "daemon_packages.hpp"
-#include "foreground_signals.hpp"
+#include "daemon/daemon_packages.hpp"
+#include "daemon/foreground_signals.hpp"
 #include "sample_output.hpp"
 #include "statwell/packages.hpp"
 #include "statwell/sample.hpp"

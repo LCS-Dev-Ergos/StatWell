@@ -5,9 +5,9 @@
  */
 //===------------------------------------------------------------------------------------------===//
 
-#include "provider_refresh.hpp"
+#include "daemon/provider_refresh.hpp"
 
-#include "daemon_packages.hpp"
+#include "daemon/daemon_packages.hpp"
 #include "protocol/snapshot_store.hpp"
 
 #include <chrono>

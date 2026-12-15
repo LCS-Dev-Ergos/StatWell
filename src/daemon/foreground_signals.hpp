@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/foreground_signals.hpp
+ * @file src/daemon/foreground_signals.hpp
  * @brief Temporarily installs foreground signal handlers and preserves inherited ignores.
  */
 //===------------------------------------------------------------------------------------------===//

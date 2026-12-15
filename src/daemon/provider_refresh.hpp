@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/provider_refresh.hpp
+ * @file src/daemon/provider_refresh.hpp
  * @brief Declares operations to queue and consume daemon refresh requests.
  */
 //===------------------------------------------------------------------------------------------===//

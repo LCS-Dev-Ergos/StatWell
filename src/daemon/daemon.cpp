@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/daemon.cpp
+ * @file src/daemon/daemon.cpp
  * @brief Schedules system probes and package checks and publishes shared snapshots.
  */
 //===------------------------------------------------------------------------------------------===//
