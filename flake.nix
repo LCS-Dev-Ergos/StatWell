@@ -3,8 +3,17 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
 
+  inputs.home-manager = {
+    url = "github:nix-community/home-manager";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      home-manager,
+    }:
     let
       eachSystem = nixpkgs.lib.genAttrs [
         "aarch64-darwin"
@@ -28,9 +37,19 @@
         }
       );
 
-      checks = eachSystem (system: {
-        inherit (self.packages.${system}) statwell;
-      });
+      homeManagerModules.default = import ./nix/home-manager.nix;
+
+      checks = eachSystem (
+        system:
+        {
+          inherit (self.packages.${system}) statwell;
+        }
+        // import ./nix/module-check.nix {
+          inherit home-manager;
+          pkgs = nixpkgs.legacyPackages.${system};
+          module = self.homeManagerModules.default;
+        }
+      );
 
       devShells = eachSystem (
         system:
