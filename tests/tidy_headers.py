@@ -14,8 +14,8 @@ def check_headers(checkout, working_directory):
         shutil.copy("scripts/tidy", tidy)
         shutil.copy(".clang-tidy", root)
         (root / "build").mkdir()
-        public = "include/statwell/public.hpp"
-        private = "src/private.hpp"
+        public = "include/statwell/nested/public.hpp"
+        private = "src/nested module/private.hpp"
         headers = (public, private, "vendor/src/dependency.hpp")
         for name in headers:
             path = root / name
@@ -29,25 +29,31 @@ def check_headers(checkout, working_directory):
             else:
                 path.write_text(f"inline int {path.stem}_probe(int n) {{ return sizeof(sizeof(n)); }}\n")
         source = root / "probe.cpp"
-        source.write_text("".join(f'#include "{name}"\n' for name in headers))
-        result = subprocess.run(
-            [tidy, source, "--", "-std=c++23"],
-            cwd=root / working_directory,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            timeout=30,
-        )
-        errors = [line for line in result.stdout.splitlines() if "error:" in line]
-        expected = {
-            public: "bugprone-sizeof-expression",
-            private: "portability-template-virtual-member-function",
-        }
-        if result.returncode != 1 or len(errors) != len(expected) or not all(
-            any(f"{name}:" in line and check in line for line in errors)
-            for name, check in expected.items()
-        ):
-            raise SystemExit(f"Unexpected clang-tidy header diagnostics:\n{result.stdout}")
+        # Only the checkout-anchored wrapper can distinguish a dependency's src tree.
+        # clang-tidy 20 can suppress header diagnostics when launched beside .clang-tidy.
+        plain = ["clang-tidy"]
+        if working_directory == ".":
+            plain.append(f"--config-file={root / '.clang-tidy'}")
+        for command, includes in (([tidy], headers), (plain, (public, private))):
+            source.write_text("".join(f'#include "{name}"\n' for name in includes))
+            result = subprocess.run(
+                [*command, source, "--", "-std=c++23"],
+                cwd=root / working_directory,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                timeout=30,
+            )
+            errors = [line for line in result.stdout.splitlines() if "error:" in line]
+            expected = {
+                public: "bugprone-sizeof-expression",
+                private: "portability-template-virtual-member-function",
+            }
+            if result.returncode != 1 or len(errors) != len(expected) or not all(
+                any(f"{name}:" in line and check in line for line in errors)
+                for name, check in expected.items()
+            ):
+                raise SystemExit(f"Unexpected {command} header diagnostics:\n{result.stdout}")
 
 
 if __name__ == "__main__":
