@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/snapshot.hpp
+ * @file src/protocol/snapshot.hpp
  * @brief Defines snapshot state, attempt metadata and serialization operations.
  */
 //===------------------------------------------------------------------------------------------===//

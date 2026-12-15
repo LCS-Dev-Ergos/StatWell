@@ -5,7 +5,7 @@
  */
 //===------------------------------------------------------------------------------------------===//
 
-#include "snapshot.hpp"
+#include "protocol/snapshot.hpp"
 
 #include <cstdlib>
 #include <exception>

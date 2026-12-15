@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/package_provider.hpp
+ * @file src/protocol/package_provider.hpp
  * @brief Defines provider names, update counts and background check options.
  */
 //===------------------------------------------------------------------------------------------===//

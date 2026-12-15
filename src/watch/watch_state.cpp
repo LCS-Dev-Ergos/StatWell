@@ -7,7 +7,7 @@
 
 #include "watch_state.hpp"
 
-#include "metric_fields.hpp"
+#include "protocol/metric_fields.hpp"
 
 #include <iomanip>
 #include <locale>

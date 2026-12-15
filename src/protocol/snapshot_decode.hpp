@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/snapshot_decode.hpp
+ * @file src/protocol/snapshot_decode.hpp
  * @brief Defines the typed snapshot reader and its input limits.
  */
 //===------------------------------------------------------------------------------------------===//

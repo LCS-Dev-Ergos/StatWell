@@ -8,11 +8,11 @@
 #include "daemon.hpp"
 #include "provider_refresh.hpp"
 
-#include "cadence.hpp"
 #include "daemon_packages.hpp"
 #include "foreground_signals.hpp"
-#include "snapshot.hpp"
-#include "snapshot_store.hpp"
+#include "protocol/cadence.hpp"
+#include "protocol/snapshot.hpp"
+#include "protocol/snapshot_store.hpp"
 
 #include <algorithm>
 #include <atomic>

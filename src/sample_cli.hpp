@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "cadence.hpp"
-#include "package_provider.hpp"
+#include "protocol/cadence.hpp"
+#include "protocol/package_provider.hpp"
 
 #include <iosfwd>
 #include <optional>

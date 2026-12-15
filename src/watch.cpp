@@ -7,7 +7,7 @@
 
 #include "watch.hpp"
 
-#include "snapshot_store.hpp"
+#include "protocol/snapshot_store.hpp"
 #include "watch/sketchybar_mach.hpp"
 #include "watch/watch_state.hpp"
 

@@ -56,12 +56,13 @@ endif()
 include(cmake/Json.cmake)
 target_link_libraries(statwell_core PRIVATE "$<BUILD_INTERFACE:nlohmann_json::nlohmann_json>")
 add_library(statwell_protocol STATIC
-  src/runtime_directory.cpp
-  src/snapshot.cpp
-  src/snapshot_decode.cpp
-  src/snapshot_store.cpp)
+  src/protocol/runtime_directory.cpp
+  src/protocol/snapshot.cpp
+  src/protocol/snapshot_decode.cpp
+  src/protocol/snapshot_store.cpp)
 target_link_libraries(statwell_protocol PUBLIC StatWell::statwell_core PRIVATE nlohmann_json::nlohmann_json)
 add_library(statwell_daemon STATIC src/daemon.cpp src/daemon_packages.cpp src/provider_refresh.cpp)
+target_include_directories(statwell_daemon PRIVATE src)
 target_link_libraries(statwell_daemon PUBLIC statwell_protocol PRIVATE Threads::Threads)
 add_library(statwell_watch STATIC src/watch/sketchybar_mach.cpp src/watch/watch_state.cpp)
 target_include_directories(statwell_watch PRIVATE src)

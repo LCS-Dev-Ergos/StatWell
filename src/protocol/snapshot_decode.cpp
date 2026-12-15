@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/snapshot_decode.cpp
+ * @file src/protocol/snapshot_decode.cpp
  * @brief Decodes cached snapshot JSON and validates its schema and resource limits.
  */
 //===------------------------------------------------------------------------------------------===//

@@ -5,8 +5,8 @@
  */
 //===------------------------------------------------------------------------------------------===//
 
-#include "snapshot_decode.hpp"
-#include "snapshot.hpp"
+#include "protocol/snapshot_decode.hpp"
+#include "protocol/snapshot.hpp"
 
 #include <cstdlib>
 #include <exception>

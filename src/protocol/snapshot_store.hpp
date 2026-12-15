@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/snapshot_store.hpp
+ * @file src/protocol/snapshot_store.hpp
  * @brief Declares publisher leases, validated cache reads and snapshot storage.
  */
 //===------------------------------------------------------------------------------------------===//

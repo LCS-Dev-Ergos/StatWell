@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/snapshot.cpp
+ * @file src/protocol/snapshot.cpp
  * @brief Builds one-shot snapshots and renders version-1 JSON publications.
  */
 //===------------------------------------------------------------------------------------------===//

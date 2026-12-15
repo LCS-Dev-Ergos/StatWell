@@ -8,7 +8,7 @@
 #include "provider_refresh.hpp"
 
 #include "daemon_packages.hpp"
-#include "snapshot_store.hpp"
+#include "protocol/snapshot_store.hpp"
 
 #include <chrono>
 #include <cstdlib>

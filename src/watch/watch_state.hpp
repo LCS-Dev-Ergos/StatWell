@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "snapshot_decode.hpp"
+#include "protocol/snapshot_decode.hpp"
 
 #include <chrono>
 #include <cstdint>

@@ -6,9 +6,9 @@
 //===------------------------------------------------------------------------------------------===//
 
 #include "daemon.hpp"
+#include "protocol/snapshot_store.hpp"
 #include "provider_refresh.hpp"
 #include "sample_cli.hpp"
-#include "snapshot_store.hpp"
 #include "statwell/sample.hpp"
 #include "watch.hpp"
 

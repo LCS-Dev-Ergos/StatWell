@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/snapshot_store.cpp
+ * @file src/protocol/snapshot_store.cpp
  * @brief Manages publisher leases and atomic publication and reads of private snapshots.
  */
 //===------------------------------------------------------------------------------------------===//

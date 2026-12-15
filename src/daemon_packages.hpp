@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "package_provider.hpp"
-#include "snapshot.hpp"
+#include "protocol/package_provider.hpp"
+#include "protocol/snapshot.hpp"
 #include "statwell/packages.hpp"
 
 #include <mutex>

@@ -5,9 +5,9 @@
  */
 //===------------------------------------------------------------------------------------------===//
 
-#include "snapshot_store.hpp"
+#include "protocol/snapshot_store.hpp"
 
-#include "snapshot.hpp"
+#include "protocol/snapshot.hpp"
 
 #include <array>
 #include <cerrno>

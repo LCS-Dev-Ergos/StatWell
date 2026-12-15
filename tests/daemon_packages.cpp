@@ -8,8 +8,8 @@
 #include "daemon_packages.hpp"
 #include "daemon.hpp"
 
-#include "snapshot_decode.hpp"
-#include "snapshot_store.hpp"
+#include "protocol/snapshot_decode.hpp"
+#include "protocol/snapshot_store.hpp"
 
 #include <cerrno>
 #include <chrono>

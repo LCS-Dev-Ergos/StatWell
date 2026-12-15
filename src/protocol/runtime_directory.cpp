@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/runtime_directory.cpp
+ * @file src/protocol/runtime_directory.cpp
  * @brief Resolves private runtime directories and validates their paths and files.
  */
 //===------------------------------------------------------------------------------------------===//

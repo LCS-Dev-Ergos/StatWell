@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/runtime_directory.hpp
+ * @file src/protocol/runtime_directory.hpp
  * @brief Declares runtime path operations, file validation and descriptor ownership.
  */
 //===------------------------------------------------------------------------------------------===//

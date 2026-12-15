@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/cadence.hpp
+ * @file src/protocol/cadence.hpp
  * @brief Defines default sampling intervals, freshness limits and cadence overrides.
  */
 //===------------------------------------------------------------------------------------------===//

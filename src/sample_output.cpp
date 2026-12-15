@@ -7,7 +7,7 @@
 
 #include "sample_output.hpp"
 
-#include "metric_fields.hpp"
+#include "protocol/metric_fields.hpp"
 
 #include <iomanip>
 #include <ostream>
