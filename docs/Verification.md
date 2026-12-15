@@ -1,0 +1,67 @@
+# Verify StatWell
+
+After [building StatWell](../README.md#build-and-take-a-sample), run the tests from the checkout root.
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+Check that CTest lists tests. If the build directory was configured with testing disabled, run `cmake -S . -B build -DBUILD_TESTING=ON` followed by `cmake --build build` first.
+
+## Run the Full Check
+
+Use a clean build directory when changing compilers or standard libraries. The [CI workflow](../.github/workflows/check.yml) uses LLVM 20 on macOS and Ubuntu, with libc++ on Linux. The formatter has its own version in [tools/clang-format.version](../tools/clang-format.version). With the compiler, Ninja and clang-tidy on your path, you can install the formatter in an isolated environment.
+
+```sh
+python3 -m venv build/format-env
+. build/format-env/bin/activate
+python3 -m pip install --only-binary=:all: "clang-format==$(cat tools/clang-format.version)"
+./scripts/check
+```
+
+[The check script](../scripts/check) verifies the formatter version, builds Debug with Ninja, checks formatting, tests the header filter, runs clang-tidy and invokes CTest. The [header filter test](../tests/tidy_headers.py) runs separately from CTest.
+
+For a focused analysis after configuring the build, run `./scripts/tidy -p build src/main.cpp`. The wrapper limits header diagnostics to the checkout's `include/statwell/` and `src/` trees. Plain clang-tidy and editors use the fallback in [.clang-tidy](../.clang-tidy), which can also match similarly named directories in dependencies.
+
+## Investigate a Failure
+
+Use `ctest --test-dir build -N` to list tests. For example, isolate four checks that compare CLI results with the running system.
+
+```sh
+ctest --test-dir build --output-on-failure -R '^(sample_load|sample_disk|sample_memory|sample_network)$'
+```
+
+- **Load.** The [load test](../tests/sample_load.py) compares averages only when the host readings before and after the command agree.
+- **Disk.** Compare total bytes with `f_blocks × f_frsize` from `statvfs` on the same path. Available space uses `f_bavail` and can change between calls.
+- **Memory.** Compare total bytes with `hw.memsize` on macOS or `MemTotal` in Linux's `/proc/meminfo` multiplied by 1024.
+- **Network.** Use the loopback interface (`lo0` on macOS or `lo` on Linux). A quiet interval can produce a valid zero rate.
+
+| Area | Start With | What to Inspect |
+| --- | --- | --- |
+| Batch output | `sample_contract`, `sample_selection`, `sample_kv` | Selection, shared intervals, field order and partial failures. |
+| [Snapshots](Snapshot-Protocol.md) | `snapshot_contract`, `snapshot_decode`, `snapshot_store`, `cached_snapshot_cli` | Validation, retained values, lease ownership and cache misses. |
+| Scheduling | `daemon_cli`, `cadence_cli` | Startup, refresh intervals and shutdown. |
+| [Providers](Package-Providers.md) | `package_process`, `sample_packages`, `daemon_provider_cli`, `refresh_cli` | Output limits, cancellation, background checks and coalescing. |
+| [SketchyBar](SketchyBar-Integration.md) | `watch_state`, `watch_cli` | Projection, replay and platform-specific delivery behavior. |
+
+The provider tests use synthetic commands. The macOS transport tests use a test receiver. Validate live package metadata or visible bar updates separately in an environment where those operations are intended.
+
+## Compare Performance
+
+Build the revisions under comparison separately with the same compiler, dependencies and optimization settings.
+
+```sh
+cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build/release --target statwell
+```
+
+1. Record the revision, OS, architecture, toolchain, selected metrics, intervals and provider settings. Use a fresh private runtime directory per run as in the [snapshot examples](Snapshot-Protocol.md#cli-examples).
+2. Measure direct sampling and cached reads separately. For the latter, wait for an initial successful reading, then time 30 `snapshot --cached-only` calls against the same daemon. Record failures separately and compare median and tail latency across runs.
+3. For a sustained workload, observe the daemon for 60 seconds with a fixed number of clients. Record CPU time, peak resident memory and changes in metric sequences. Check value ages against `max_age_ms` so repeated reads of a stalled publication cannot masquerade as fresh results.
+4. Stop the test daemon and verify that a cached-only read returns 1 with empty output. Remove only the runtime directory created for the run.
+
+## Check a Release Candidate
+
+Run the full check on a clean checkout of the same revision on both macOS and Linux. Record the compiler and library versions, test counts and any skipped platform checks. Repeat the [first sample](../README.md#build-and-take-a-sample) with the Release binary and validate a direct snapshot and a cached snapshot against the [protocol](Snapshot-Protocol.md). Check that a second publisher cannot take over an active runtime directory. After shutdown, confirm that a new publisher starts with a different instance ID.
+
+Before distributing a build, check that it includes the [license](../LICENSE) and that its runtime dependencies are available on the target system. Report any live integrations that remain untested.
