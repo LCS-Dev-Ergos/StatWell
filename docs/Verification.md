@@ -28,6 +28,12 @@ List the available profiles with `cmake --list-presets=all`. To migrate from `bu
 
 For a separate build without tests or Python, use `cmake -S . -B builds/minimal -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF` followed by `cmake --build builds/minimal`.
 
+## Make Shortcuts
+
+The optional [Makefile](../Makefile) runs the same presets. Use `make configure` to generate the Debug compilation database, `make` to configure and build, or `make test` to build and run the suite. Set `PROFILE` to any preset in the table, for example `make test PROFILE=asan-ubsan`.
+
+`make check` always runs the [full Debug check](#run-the-full-check) used by CI, regardless of `PROFILE`.
+
 ## Run the Sanitizers
 
 Use a compiler and standard library with the corresponding sanitizer runtime. Configure and run each suite separately. The test presets stop an affected process on its first sanitizer error and print failing test output.
