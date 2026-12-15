@@ -37,6 +37,8 @@ See [Install StatWell](docs/Architecture-Overview.md#install-statwell) to instal
 
 The [user service templates](docs/Architecture-Overview.md#user-service-templates) support launchd on macOS and systemd on Linux. Installation leaves both inactive.
 
+Use the [Nix flake](docs/Nix.md) for a packaged installation or a development shell.
+
 ## Choose a Command
 
 | Task | Command | Behavior |
