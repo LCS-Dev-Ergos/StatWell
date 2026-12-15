@@ -125,7 +125,7 @@ Run these examples from the checkout root after building. For a direct snapshot,
   set -e
   runtime=$(mktemp -d /tmp/statwell.XXXXXX)
   trap 'rm -rf "$runtime"' EXIT
-  ./build/statwell snapshot --runtime-dir "$runtime" --disk-path / --cadence load=1000
+  ./builds/debug/statwell snapshot --runtime-dir "$runtime" --disk-path / --cadence load=1000
 )
 ```
 
@@ -135,11 +135,11 @@ Start a temporary publisher, wait for a cached snapshot and clean up on exit. Th
 (
   set -e
   runtime=$(mktemp -d /tmp/statwell.XXXXXX)
-  ./build/statwell daemon --runtime-dir "$runtime" --cadence load=1000 &
+  ./builds/debug/statwell daemon --runtime-dir "$runtime" --cadence load=1000 &
   publisher=$!
   trap 'kill -TERM "$publisher" 2>/dev/null || :; wait "$publisher" || :; rm -rf "$runtime"' EXIT
   for attempt in 1 2 3 4 5; do
-    if ./build/statwell snapshot --runtime-dir "$runtime" --cached-only; then
+    if ./builds/debug/statwell snapshot --runtime-dir "$runtime" --cached-only; then
       exit 0
     else
       status=$?

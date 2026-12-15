@@ -75,16 +75,16 @@ printf '%s\n' 'example 1.0 -> 1.1'
 EOF
   chmod 700 "$work/brew" "$work/checkupdates"
 
-  ./build/statwell sample --format kv --metric homebrew --metric pacman \
+  ./builds/debug/statwell sample --format kv --metric homebrew --metric pacman \
     --homebrew-bin "$work/brew" --checkupdates-bin "$work/checkupdates"
 
-  ./build/statwell daemon --runtime-dir "$work/runtime" --provider homebrew \
+  ./builds/debug/statwell daemon --runtime-dir "$work/runtime" --provider homebrew \
     --homebrew-bin "$work/brew" &
   daemon_pid=$!
 
   wait_for_check() {
     for attempt in 1 2 3 4 5; do
-      if snapshot=$(./build/statwell snapshot --cached-only --runtime-dir "$work/runtime") &&
+      if snapshot=$(./builds/debug/statwell snapshot --cached-only --runtime-dir "$work/runtime") &&
          printf '%s\n' "$snapshot" | python3 -c '
 import json, sys
 record = json.load(sys.stdin)["metrics"]["homebrew"]
@@ -100,7 +100,7 @@ print(record["sequence"], record["value"])
   }
 
   wait_for_check 1
-  ./build/statwell refresh --runtime-dir "$work/runtime" --provider homebrew
+  ./builds/debug/statwell refresh --runtime-dir "$work/runtime" --provider homebrew
   wait_for_check 2
 )
 ```

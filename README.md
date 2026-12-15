@@ -9,9 +9,9 @@ Use CMake 3.25 or newer, Ninja, Python 3.9 or newer for the tests, and a C++23 t
 Run these commands from the checkout root. CMake looks for nlohmann/json 3.12.0 and otherwise downloads the release archive and verifies its SHA-256 digest.
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
-cmake --build build
-./build/statwell sample --metric load
+cmake --preset debug
+cmake --build --preset debug
+./builds/debug/statwell sample --metric load
 ```
 
 The default output is JSON. This example shows a successful load sample.
@@ -31,7 +31,7 @@ The default output is JSON. This example shows a successful load sample.
 }
 ```
 
-Run `ctest --test-dir build --output-on-failure` to test the build. See [Verification](docs/Verification.md) for the full check, tool versions and focused tests.
+Run `ctest --preset debug` to test the build. See [Build Profiles](docs/Verification.md#build-profiles) for other configurations and [Verification](docs/Verification.md) for the full check.
 
 ## Choose a Command
 
@@ -43,15 +43,15 @@ Run `ctest --test-dir build --output-on-failure` to test the build. See [Verific
 | Request a package check | [`refresh`](docs/Package-Providers.md) | Queues work for a provider enabled by the running daemon. |
 | Send metric changes to a bar | [`watch`](docs/SketchyBar-Integration.md) | On macOS, forwards one published metric to SketchyBar. |
 
-Use `./build/statwell --help` for option syntax. For the C++ API and build targets, see the [architecture overview](docs/Architecture-Overview.md).
+Use `./builds/debug/statwell --help` for option syntax. For the C++ API and build targets, see the [architecture overview](docs/Architecture-Overview.md).
 
 ## Select Metrics
 
 With no arguments, StatWell samples CPU, memory, load, disk and battery. The first `--metric` replaces that selection. Repeat the option to add metrics. Duplicate names produce one reading.
 
 ```sh
-./build/statwell sample --metric cpu --metric memory --interval-ms 500
-./build/statwell sample --metric disk --disk-path . --format kv
+./builds/debug/statwell sample --metric cpu --metric memory --interval-ms 500
+./builds/debug/statwell sample --metric disk --disk-path . --format kv
 ```
 
 | Metric | Reading |

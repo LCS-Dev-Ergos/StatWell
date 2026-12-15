@@ -3,32 +3,50 @@
 After [building StatWell](../README.md#build-and-take-a-sample), run the tests from the checkout root.
 
 ```sh
-ctest --test-dir build --output-on-failure --no-tests=error
+ctest --preset debug
 ```
 
-Check that CTest lists tests. If the build directory was configured with testing disabled, run `cmake -S . -B build -DBUILD_TESTING=ON` followed by `cmake --build build` first.
+## Build Profiles
+
+Run each command from the checkout root. Use the same preset name to configure, build and test. Each preset uses Ninja, enables tests and writes its own `compile_commands.json`.
+
+| Preset | Build Directory | Use |
+| --- | --- | --- |
+| `debug` | `builds/debug/` | Development and static analysis |
+| `release` | `builds/release/` | Optimized binaries and timing comparisons |
+| `relwithdebinfo` | `builds/relwithdebinfo/` | Optimized binaries with debug information |
+
+```sh
+cmake --preset relwithdebinfo
+cmake --build --preset relwithdebinfo
+ctest --preset relwithdebinfo
+```
+
+List the available profiles with `cmake --list-presets=all`. To migrate from `build/`, configure a fresh preset and update any editor or script paths. Leave old caches in place until you have checked their contents. CMake caches contain absolute paths.
+
+For a separate build without tests or Python, use `cmake -S . -B builds/minimal -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF` followed by `cmake --build builds/minimal`.
 
 ## Run the Full Check
 
 Use a clean build directory when changing compilers or standard libraries. The [CI workflow](../.github/workflows/check.yml) uses LLVM 20 on macOS and Ubuntu, with libc++ on Linux. The formatter has its own version in [tools/clang-format.version](../tools/clang-format.version). With the compiler, Ninja and clang-tidy on your path, you can install the formatter in an isolated environment.
 
 ```sh
-python3 -m venv build/format-env
-. build/format-env/bin/activate
+python3 -m venv builds/format-env
+. builds/format-env/bin/activate
 python3 -m pip install --only-binary=:all: "clang-format==$(cat tools/clang-format.version)"
 ./scripts/check
 ```
 
 [The check script](../scripts/check) verifies the formatter version, enables tests and builds Debug with Ninja, checks formatting, tests the header filter, runs clang-tidy and invokes CTest. Formatting covers all `.cpp` and `.hpp` files under `include/statwell/`, `src/` and `tests/`, including nested directories. The analysis runs on every `.cpp` file under `src/` and `tests/`. Verification fails if CTest finds no tests. The [header filter test](../tests/tidy_headers.py) runs separately from CTest.
 
-For a focused analysis after configuring the build, run `./scripts/tidy -p build src/cli/main.cpp`. The wrapper limits header diagnostics to the checkout's `include/statwell/` and `src/` trees. Plain clang-tidy and editors use the fallback in [.clang-tidy](../.clang-tidy), which can also match similarly named directories in dependencies. If clang-tidy 20 suppresses header diagnostics when invoked from the checkout root, use `./scripts/tidy` or pass `--config-file=.clang-tidy` explicitly.
+For a focused analysis after configuring the build, run `./scripts/tidy -p builds/debug src/cli/main.cpp`. The wrapper limits header diagnostics to the checkout's `include/statwell/` and `src/` trees. Plain clang-tidy and editors use the fallback in [.clang-tidy](../.clang-tidy), which can also match similarly named directories in dependencies. If clang-tidy 20 suppresses header diagnostics when invoked from the checkout root, use `./scripts/tidy` or pass `--config-file=.clang-tidy` explicitly.
 
 ## Investigate a Failure
 
-Use `ctest --test-dir build -N` to list tests. For example, isolate four checks that compare CLI results with the running system.
+Use `ctest --preset debug -N` to list tests. For example, isolate four checks that compare CLI results with the running system.
 
 ```sh
-ctest --test-dir build --output-on-failure --no-tests=error -R '^(sample_load|sample_disk|sample_memory|sample_network)$'
+ctest --preset debug -R '^(sample_load|sample_disk|sample_memory|sample_network)$'
 ```
 
 - **Load.** The [load test](../tests/sample_load.py) compares averages only when the host readings before and after the command agree.
@@ -51,8 +69,8 @@ The provider tests use synthetic commands. The macOS transport tests use a test 
 Build the revisions under comparison separately with the same compiler, dependencies and optimization settings.
 
 ```sh
-cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
-cmake --build build/release --target statwell
+cmake --preset release
+cmake --build --preset release --target statwell
 ```
 
 1. Record the revision, OS, architecture, toolchain, selected metrics, intervals and provider settings. Use a fresh private runtime directory per run as in the [snapshot examples](Snapshot-Protocol.md#cli-examples).

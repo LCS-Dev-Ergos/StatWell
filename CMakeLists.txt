@@ -3,7 +3,7 @@
 # ============================================================================ #
 #
 # Build the C++23 probe library and command-line tool for macOS and Linux.
-# Configure with cmake -S . -B build -G Ninja and run cmake --build build.
+# Configure with cmake --preset debug and run cmake --build --preset debug.
 #
 # ============================================================================ #
 

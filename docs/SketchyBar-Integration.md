@@ -12,7 +12,7 @@ With SketchyBar running under its default service name, start the foreground
 daemon from the checkout root.
 
 ```sh
-./build/statwell daemon
+./builds/debug/statwell daemon
 ```
 
 Save this subscriber as `plugins/statwell-cpu.sh` under the SketchyBar configuration directory.
@@ -44,7 +44,7 @@ sketchybar --add event statwell_cpu \
 Run the foreground watcher from the checkout root in a second terminal.
 
 ```sh
-./build/statwell watch --metric cpu --event statwell_cpu
+./builds/debug/statwell watch --metric cpu --event statwell_cpu
 ```
 
 Set `BAR_NAME` in the watcher's environment when the bar uses a different
@@ -112,7 +112,7 @@ foreground process with Ctrl-C and remove the example item with
 | Diagnostic or Symptom | Check |
 | --- | --- |
 | `Mach service unavailable` or `Mach delivery failed` | Confirm the bar is running in the same login session and `BAR_NAME` matches its service. Watch retries automatically. |
-| `snapshot absent` or `snapshot read failed` | Run `./build/statwell snapshot --cached-only` with the same runtime directory. Exit 1 with empty output means no active publication. Exit 3 reports a cache or path error. |
+| `snapshot absent` or `snapshot read failed` | Run `./builds/debug/statwell snapshot --cached-only` with the same runtime directory. Exit 1 with empty output means no active publication. Exit 3 reports a cache or path error. |
 | `selected metric absent` | Check the selected metric against the cached snapshot. Package metrics appear only when their providers are enabled. |
 | The watcher runs but the item is blank | Check the event subscription, script path and SketchyBar CLI availability in the script's environment. CPU can report `error=unavailable` while establishing its first baseline. |
-| Exit status 2 | Check `./build/statwell watch --help`, both names and the platform. |
+| Exit status 2 | Check `./builds/debug/statwell watch --help`, both names and the platform. |

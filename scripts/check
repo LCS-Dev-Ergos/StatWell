@@ -5,10 +5,10 @@ case "$(clang-format --version)" in
   *"version $format_version") ;;
   *) echo "Use clang-format $format_version to check this checkout." >&2; exit 1 ;;
 esac
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
-cmake --build build
+cmake --preset debug
+cmake --build --preset debug
 find include/statwell src tests -type f \( -name '*.hpp' -o -name '*.cpp' \) \
   -exec clang-format --dry-run --Werror {} +
 python3 tests/tidy_headers.py
-find src tests -type f -name '*.cpp' -exec ./scripts/tidy -p build {} +
-ctest --test-dir build --output-on-failure --no-tests=error
+find src tests -type f -name '*.cpp' -exec ./scripts/tidy -p builds/debug {} +
+ctest --preset debug
