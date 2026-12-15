@@ -54,10 +54,12 @@ int main() {
 Run from the directory containing the consumer's `CMakeLists.txt`.
 
 ```sh
-cmake -S . -B build -G Ninja -DBUILD_TESTING=OFF
+cmake -S . -B build -G Ninja
 cmake --build build --target load_reader
 ./build/load_reader
 ```
+
+When added as a subdirectory, StatWell leaves the compilation database settings under the control of the parent and skips its own tests and Python lookup by default. To include the StatWell tests in a parent suite, call `include(CTest)` in the parent, enable `BUILD_TESTING` and `STATWELL_BUILD_TESTS`, and omit `EXCLUDE_FROM_ALL` so the test binaries are built. Standalone builds use `BUILD_TESTING` alone.
 
 For several system metrics, use [`sample(SampleOptions)`](../include/statwell/sample.hpp) and inspect each reading independently. The batch owns its results. The [package probes](../include/statwell/packages.hpp) are separate synchronous operations.
 

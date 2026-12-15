@@ -16,7 +16,9 @@ if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Darwin|Linux)$")
   message(FATAL_ERROR "StatWell requires macOS or Linux")
 endif()
 
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(PROJECT_IS_TOP_LEVEL)
+  set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
 find_package(Threads REQUIRED)
 include(cmake/Requirements.cmake)
 include(cmake/Json.cmake)
@@ -90,7 +92,12 @@ target_link_libraries(statwell PRIVATE statwell_daemon statwell_watch Threads::T
 
 # ---------------------------------- Tests ----------------------------------- #
 
-include(CTest)
-if(BUILD_TESTING)
+if(PROJECT_IS_TOP_LEVEL)
+  include(CTest)
+else()
+  option(STATWELL_BUILD_TESTS "Include StatWell tests in the parent CTest suite" OFF)
+endif()
+
+if(BUILD_TESTING AND (PROJECT_IS_TOP_LEVEL OR STATWELL_BUILD_TESTS))
   include(cmake/Tests.cmake)
 endif()
