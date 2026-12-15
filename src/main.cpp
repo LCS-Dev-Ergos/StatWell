@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/main.cpp
+ * @brief Dispatches CLI commands and handles shared snapshot and refresh requests.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "daemon.hpp"
 #include "provider_refresh.hpp"
 #include "sample_cli.hpp"

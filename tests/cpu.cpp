@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/cpu.cpp
+ * @brief Verifies CPU percentage calculations, baseline handling and procfs parsing.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/cpu.hpp"
 
 #include <array>

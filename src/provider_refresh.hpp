@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/provider_refresh.hpp
+ * @brief Declares operations to queue and consume daemon refresh requests.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "package_provider.hpp"

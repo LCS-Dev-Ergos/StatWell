@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/watch_state.cpp
+ * @brief Projects readings into events and tracks freshness, replay and reconnects.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "watch_state.hpp"
 
 #include "metric_fields.hpp"

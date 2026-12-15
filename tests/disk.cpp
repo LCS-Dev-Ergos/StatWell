@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/disk.cpp
+ * @brief Verifies path validation and filesystem capacity against native readings.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/disk.hpp"
 
 #include <cerrno>

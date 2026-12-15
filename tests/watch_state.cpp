@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/watch_state.cpp
+ * @brief Verifies event fields, freshness, delivery retries and payload limits.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "watch_state.hpp"
 #include "sketchybar_mach.hpp"
 

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/daemon_packages.hpp
+ * @brief Declares the daemon scheduler and completion state for package providers.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "package_provider.hpp"

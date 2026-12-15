@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file include/statwell/memory.hpp
+ * @brief Defines physical memory and pressure readings and their native conversions.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/result.hpp"

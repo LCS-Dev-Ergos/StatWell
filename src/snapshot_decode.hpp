@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/snapshot_decode.hpp
+ * @brief Defines the typed snapshot reader and its input limits.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "package_provider.hpp"

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/package_process.cpp
+ * @brief Runs provider commands with bounded output, cancellation and process cleanup.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "package_process.hpp"
 
 #include <algorithm>

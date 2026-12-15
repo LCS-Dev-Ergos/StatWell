@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file include/statwell/disk.hpp
+ * @brief Defines filesystem capacity readings, block conversion and path probing.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include <cstdint>

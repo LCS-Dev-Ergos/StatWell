@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/snapshot.hpp
+ * @brief Defines snapshot state, attempt metadata and serialization operations.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "cadence.hpp"

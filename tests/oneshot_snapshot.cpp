@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/oneshot_snapshot.cpp
+ * @brief Verifies the one-shot schema and value retention after a failed attempt.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "snapshot.hpp"
 
 #include <cstdlib>

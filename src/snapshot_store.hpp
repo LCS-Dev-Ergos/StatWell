@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/snapshot_store.hpp
+ * @brief Declares publisher leases, validated cache reads and snapshot storage.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "runtime_directory.hpp"

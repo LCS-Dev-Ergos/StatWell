@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/package_process.cpp
+ * @brief Verifies command execution, descriptor handling and process cleanup limits.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "package_process.hpp"
 
 #include <array>

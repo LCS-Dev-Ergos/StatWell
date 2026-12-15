@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/foreground_signals.hpp
+ * @brief Temporarily installs foreground signal handlers and preserves inherited ignores.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include <cerrno>

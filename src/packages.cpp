@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/packages.cpp
+ * @brief Runs package update checks and parses Homebrew JSON and Pacman rows.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/packages.hpp"
 
 #include "package_process.hpp"

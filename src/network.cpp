@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/network.cpp
+ * @brief Reads native interface byte counters and derives receive and transmit rates.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/network.hpp"
 
 #include <array>

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/network.cpp
+ * @brief Verifies rate calculation, baseline handling, parsing and native counters.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/network.hpp"
 
 #include <chrono>

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/package_process.hpp
+ * @brief Declares the provider command runner and its process outcomes.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include <chrono>

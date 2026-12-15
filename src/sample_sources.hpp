@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/sample_sources.hpp
+ * @brief Declares injectable probes and clocks for one-shot metric sampling.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/sample.hpp"

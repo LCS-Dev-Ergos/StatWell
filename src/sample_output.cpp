@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/sample_output.cpp
+ * @brief Renders one-shot readings and probe errors as JSON or key/value output.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "sample_output.hpp"
 
 #include "metric_fields.hpp"

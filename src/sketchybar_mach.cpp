@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/sketchybar_mach.cpp
+ * @brief Encodes event arguments and sends them to SketchyBar over Mach on macOS.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "sketchybar_mach.hpp"
 
 #include "watch_state.hpp"

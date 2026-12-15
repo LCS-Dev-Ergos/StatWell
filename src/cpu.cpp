@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/cpu.cpp
+ * @brief Reads native CPU ticks and computes utilization from successive counters.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/cpu.hpp"
 
 #include <array>

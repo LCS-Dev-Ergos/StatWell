@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/snapshot_decode.cpp
+ * @brief Verifies typed snapshot decoding, schema validation and document limits.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "snapshot_decode.hpp"
 #include "snapshot.hpp"
 

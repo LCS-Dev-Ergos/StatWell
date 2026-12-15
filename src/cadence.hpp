@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/cadence.hpp
+ * @brief Defines default sampling intervals, freshness limits and cadence overrides.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/sample.hpp"

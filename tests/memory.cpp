@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/memory.cpp
+ * @brief Verifies macOS and Linux memory calculations and pressure classification.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/memory.hpp"
 
 #include <cstdlib>

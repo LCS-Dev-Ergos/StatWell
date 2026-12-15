@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/metric_fields.hpp
+ * @brief Maps typed metric values to named fields for serializers and events.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/sample.hpp"

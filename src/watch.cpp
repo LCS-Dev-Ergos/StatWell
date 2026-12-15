@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/watch.cpp
+ * @brief Watches cached metrics and delivers changes to SketchyBar on macOS.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "watch.hpp"
 
 #include "sketchybar_mach.hpp"

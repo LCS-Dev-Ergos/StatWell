@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/daemon_packages.cpp
+ * @brief Runs background provider checks and collects results, retries and refreshes.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "daemon_packages.hpp"
 
 #include <algorithm>

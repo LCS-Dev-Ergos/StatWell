@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/sample.cpp
+ * @brief Collects selected metrics and shares a counter interval for CPU and network.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "sample_sources.hpp"
 
 #include <cstdlib>

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/provider_refresh.cpp
+ * @brief Queues and consumes refresh requests for one active daemon instance.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "provider_refresh.hpp"
 
 #include "snapshot_store.hpp"

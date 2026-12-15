@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/sample.cpp
+ * @brief Verifies batch selection, timing and partial failures with injected probes.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "sample_sources.hpp"
 
 #include <array>

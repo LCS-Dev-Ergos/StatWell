@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file include/statwell/sample.hpp
+ * @brief Defines metric selection, attempt timing and one-shot batch sampling.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/battery.hpp"

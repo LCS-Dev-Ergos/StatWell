@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/watch_state.hpp
+ * @brief Defines event arguments, freshness identity and delivery state.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "snapshot_decode.hpp"

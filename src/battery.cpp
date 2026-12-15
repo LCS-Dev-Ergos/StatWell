@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/battery.cpp
+ * @brief Reads internal battery state through macOS IOKit or Linux sysfs.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/battery.hpp"
 
 #include <expected>

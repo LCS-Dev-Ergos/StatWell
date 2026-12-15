@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file include/statwell/packages.hpp
+ * @brief Defines update counts and synchronous Homebrew and Pacman probes.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/result.hpp"

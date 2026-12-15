@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/daemon_packages.cpp
+ * @brief Verifies provider scheduling, snapshot updates and shutdown cancellation.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "daemon_packages.hpp"
 #include "daemon.hpp"
 

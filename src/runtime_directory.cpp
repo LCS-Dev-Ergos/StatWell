@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/runtime_directory.cpp
+ * @brief Resolves private runtime directories and validates their paths and files.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "runtime_directory.hpp"
 
 #include <array>

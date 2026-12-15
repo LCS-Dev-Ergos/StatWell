@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file include/statwell/network.hpp
+ * @brief Defines interface counters, rate sampling and Linux counter parsing.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/result.hpp"

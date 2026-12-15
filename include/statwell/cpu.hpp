@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file include/statwell/cpu.hpp
+ * @brief Defines CPU counters, rate sampling and aggregate tick parsing.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "statwell/result.hpp"

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/sample_cli.hpp
+ * @brief Declares sample command handling and one-shot snapshot construction.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include "cadence.hpp"

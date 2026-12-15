@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/daemon.cpp
+ * @brief Schedules system probes and package checks and publishes shared snapshots.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "daemon.hpp"
 #include "provider_refresh.hpp"
 

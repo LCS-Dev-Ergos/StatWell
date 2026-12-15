@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/sample_cli.cpp
+ * @brief Parses sample options and runs one-shot system and package checks.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "sample_cli.hpp"
 
 #include "daemon_packages.hpp"

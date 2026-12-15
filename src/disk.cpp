@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/disk.cpp
+ * @brief Reads filesystem capacity through statvfs and converts blocks to bytes.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/disk.hpp"
 
 #include <cerrno>

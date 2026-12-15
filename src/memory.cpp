@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/memory.cpp
+ * @brief Reads macOS and Linux physical memory capacity, usage and pressure.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/memory.hpp"
 
 #include <cerrno>

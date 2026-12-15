@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/snapshot.cpp
+ * @brief Builds one-shot snapshots and renders version-1 JSON publications.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "snapshot.hpp"
 
 #include "cadence.hpp"

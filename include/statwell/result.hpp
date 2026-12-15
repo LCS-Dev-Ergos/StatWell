@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file include/statwell/result.hpp
+ * @brief Defines probe results, failure categories and diagnostic codes.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #pragma once
 
 #include <cstdint>

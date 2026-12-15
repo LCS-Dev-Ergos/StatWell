@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/load.cpp
+ * @brief Reads and validates one-, five- and fifteen-minute native load averages.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/load.hpp"
 
 #include <array>

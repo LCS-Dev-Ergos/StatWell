@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/snapshot_store.cpp
+ * @brief Verifies snapshot leases, atomic publication and runtime trust checks.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "snapshot_store.hpp"
 
 #include "snapshot.hpp"

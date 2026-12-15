@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/battery.cpp
+ * @brief Verifies battery conversion, native status and Linux power-supply parsing.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/battery.hpp"
 
 #include <cstdlib>

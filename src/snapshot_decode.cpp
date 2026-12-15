@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/snapshot_decode.cpp
+ * @brief Decodes cached snapshot JSON and validates its schema and resource limits.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "snapshot_decode.hpp"
 
 #include <array>

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file src/snapshot_store.cpp
+ * @brief Manages publisher leases and atomic publication and reads of private snapshots.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "snapshot_store.hpp"
 
 #include <algorithm>

@@ -1,3 +1,10 @@
+//===------------------------------------------------------------------------------------------===//
+/**
+ * @file tests/packages.cpp
+ * @brief Verifies Homebrew and Pacman output and exit handling with fixture commands.
+ */
+//===------------------------------------------------------------------------------------------===//
+
 #include "statwell/packages.hpp"
 
 #include <array>
