@@ -33,8 +33,9 @@ inline constexpr Cadences default_cadences{std::chrono::seconds{2},  std::chrono
   const auto metric = parse_metric(specification.substr(0, separator));
   specification.remove_prefix(separator + 1);
   int milliseconds = 0;
-  const auto *const end = specification.data() + specification.size();
-  const auto [parsed, error] = std::from_chars(specification.data(), end, milliseconds);
+  const auto *const begin = specification.data();
+  const auto *const end = begin + specification.size();
+  const auto [parsed, error] = std::from_chars(begin, end, milliseconds);
   if (!metric || error != std::errc{} || parsed != end || milliseconds < 100 ||
       milliseconds > 3'600'000) {
     return false;

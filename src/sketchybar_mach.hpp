@@ -16,7 +16,7 @@
 #include <vector>
 
 namespace statwell::watch {
-inline constexpr std::size_t max_watch_payload = 128 * 1'024;
+inline constexpr std::size_t max_watch_payload = std::size_t{128} * 1'024;
 
 /// Encode NUL-separated arguments with a final empty argument. Reject empty inputs,
 /// embedded terminators and payloads exceeding max_watch_payload bytes.

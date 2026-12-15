@@ -20,7 +20,7 @@
 #include <variant>
 
 namespace statwell {
-inline constexpr std::size_t snapshot_max_bytes = 128 * 1'024;
+inline constexpr std::size_t snapshot_max_bytes = std::size_t{128} * 1'024;
 
 using SnapshotValue = std::variant<MetricValue, PackageCounts>;
 

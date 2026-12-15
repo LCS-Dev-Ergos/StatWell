@@ -9,12 +9,13 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <stop_token>
 #include <string>
 
 namespace statwell::detail {
-enum class ProcessStatus {
+enum class ProcessStatus : std::uint8_t {
   exited,
   signaled,
   invalid_input,
