@@ -72,7 +72,7 @@ The [CMake target definitions](../CMakeLists.txt) establish the dependency bound
 | `statwell_core` | Native probes, system batches, package parsers and controlled execution of external commands. | [Sampling](../src/sample.cpp), [providers](../src/packages.cpp), [process runner](../src/package_process.cpp) |
 | `statwell_protocol` | Encode and validate snapshots, resolve runtime directories and publish through atomic replacement. | [Encoder](../src/snapshot.cpp), [decoder](../src/snapshot_decode.cpp), [store](../src/snapshot_store.cpp) |
 | `statwell_daemon` | Schedule native readings, coordinate provider workers and consume refresh requests. | [Publisher](../src/daemon.cpp), [workers](../src/daemon_packages.cpp), [refresh](../src/provider_refresh.cpp) |
-| `statwell_watch` | Track delivery state and encode messages for the macOS transport. | [Projection](../src/watch_state.cpp), [transport](../src/sketchybar_mach.cpp) |
+| `statwell_watch` | Track delivery state and encode messages for the macOS transport. | [Projection](../src/watch/watch_state.cpp), [transport](../src/watch/sketchybar_mach.cpp) |
 | `statwell` | Parse commands, select direct or cached execution, report errors and write output. | [Dispatch](../src/main.cpp), [sampling CLI](../src/sample_cli.cpp), [watch loop](../src/watch.cpp) |
 
 The serializers and event projection share [metric field definitions](../src/metric_fields.hpp). A field change can affect several consumers. Check the sample, snapshot and watch contracts together using the [verification guide](Verification.md). JSON parser types stay out of public headers.

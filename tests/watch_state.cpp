@@ -5,8 +5,8 @@
  */
 //===------------------------------------------------------------------------------------------===//
 
-#include "watch_state.hpp"
-#include "sketchybar_mach.hpp"
+#include "watch/watch_state.hpp"
+#include "watch/sketchybar_mach.hpp"
 
 #include <algorithm>
 #include <cstdlib>

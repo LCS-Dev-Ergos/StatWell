@@ -6,7 +6,7 @@
 //===------------------------------------------------------------------------------------------===//
 
 #if defined(__APPLE__)
-#include "sketchybar_mach.hpp"
+#include "watch/sketchybar_mach.hpp"
 
 #include <bootstrap.h>
 #include <mach/mach.h>

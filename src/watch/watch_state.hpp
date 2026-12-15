@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/watch_state.hpp
+ * @file src/watch/watch_state.hpp
  * @brief Defines event arguments, freshness identity and delivery state.
  */
 //===------------------------------------------------------------------------------------------===//

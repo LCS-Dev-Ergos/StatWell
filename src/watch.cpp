@@ -7,9 +7,9 @@
 
 #include "watch.hpp"
 
-#include "sketchybar_mach.hpp"
 #include "snapshot_store.hpp"
-#include "watch_state.hpp"
+#include "watch/sketchybar_mach.hpp"
+#include "watch/watch_state.hpp"
 
 #include <chrono>
 #include <cstdlib>

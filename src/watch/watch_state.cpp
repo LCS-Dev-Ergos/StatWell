@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/watch_state.cpp
+ * @file src/watch/watch_state.cpp
  * @brief Projects readings into events and tracks freshness, replay and reconnects.
  */
 //===------------------------------------------------------------------------------------------===//

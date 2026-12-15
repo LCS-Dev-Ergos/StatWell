@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file src/sketchybar_mach.hpp
+ * @file src/watch/sketchybar_mach.hpp
  * @brief Declares bounded event encoding and the SketchyBar Mach sender.
  */
 //===------------------------------------------------------------------------------------------===//
