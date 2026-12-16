@@ -18,25 +18,29 @@
 namespace statwell {
 /// Cumulative receive and transmit byte counters for one interface.
 struct NetworkCounters {
-  std::uint64_t received_bytes;
-  std::uint64_t sent_bytes;
+  std::uint64_t received_bytes; ///< Bytes received since the native counter started.
+  std::uint64_t sent_bytes;     ///< Bytes transmitted since the native counter started.
 };
 
 /// Receive and transmit rates in bytes per second.
 struct NetworkSample {
-  double download_bytes_per_second;
-  double upload_bytes_per_second;
+  double download_bytes_per_second; ///< Receive delta divided by elapsed seconds.
+  double upload_bytes_per_second;   ///< Transmit delta divided by elapsed seconds.
 };
 
-/// Reads counters for an active interface. The name is borrowed for this call.
-/// Returns invalid_input for a malformed name or native record, unavailable for a missing
-/// or inactive interface, and system_failure when a native read fails.
+/// Reads counters for an active interface.
+/// @param interface_name Borrowed nonempty name shorter than IF_NAMESIZE, without NUL.
+/// @return Byte counters, or invalid_input for a malformed name or native record, unavailable for a
+/// missing or inactive interface, and system_failure when a native read fails.
 [[nodiscard]] Result<NetworkCounters>
 read_network_counters(std::string_view interface_name) noexcept;
 
 /// Computes rates for the supplied elapsed time in seconds.
-/// Returns unavailable for a counter rollback, a nonpositive or nonfinite interval,
-/// or a nonfinite rate. A successful interval with no traffic yields zero.
+/// @param before Earlier counters for the interface.
+/// @param after Later counters for the same interface.
+/// @param elapsed Monotonic time between the two observations.
+/// @return Rates in bytes per second, or unavailable for a counter rollback, a nonpositive or
+/// nonfinite interval, or a nonfinite rate. A successful interval with no traffic yields zero.
 [[nodiscard]] Result<NetworkSample> derive_network(const NetworkCounters& before,
                                                    const NetworkCounters& after,
                                                    std::chrono::duration<double> elapsed) noexcept;
@@ -44,15 +48,21 @@ read_network_counters(std::string_view interface_name) noexcept;
 /// Maintains a counter and time baseline for one interface. Serialize calls on each instance.
 class NetworkProbe {
 public:
-  /// Takes ownership of the interface name. Each call to sample validates the name.
+  /// Binds this probe to one interface.
+  /// @param interface_name Owned name validated on each call to sample().
   explicit NetworkProbe(std::string interface_name);
 
-  /// Reads counters for the selected interface and applies the baseline rules of observe.
+  /// Reads counters for the selected interface and applies the baseline rules of observe().
+  /// @return Rates since the previous valid read, unavailable for a new baseline,
+  /// or the interface lookup error.
   [[nodiscard]] Result<NetworkSample> sample() noexcept;
 
   /// Copies each successful observation and its steady-clock time into the baseline.
   /// The first reading, a nonincreasing timestamp or a counter rollback reports unavailable
   /// and establishes a new baseline. A supplied read error preserves the old baseline.
+  /// @param counters Borrowed native counters or a failed read for this interface.
+  /// @param now Observation time on the same steady clock as the previous reading.
+  /// @return Interval rates, unavailable for an unusable interval, or the supplied error.
   [[nodiscard]] Result<NetworkSample> observe(const Result<NetworkCounters>& counters,
                                               std::chrono::steady_clock::time_point now) noexcept;
 

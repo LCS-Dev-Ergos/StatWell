@@ -14,23 +14,30 @@
 
 namespace statwell {
 /// Operating-system memory pressure, with unknown for a missing or unusable pressure reading.
-enum class Pressure : std::uint8_t { unknown, normal, warning, critical };
+enum class Pressure : std::uint8_t {
+  unknown, ///< Pressure information is missing or unusable.
+  normal,  ///< No elevated pressure detected.
+  warning, ///< Elevated pressure.
+  critical ///< Severe pressure.
+};
 
 /// Physical memory capacity and its used and available partitions, in bytes.
 /// Used and available memory sum to total capacity.
 struct MemorySample {
-  std::uint64_t total_bytes;
-  std::uint64_t used_bytes;
-  std::uint64_t available_bytes;
-  Pressure pressure;
+  std::uint64_t total_bytes;     ///< Physical memory capacity.
+  std::uint64_t used_bytes;      ///< Memory in use according to the platform accounting rules.
+  std::uint64_t available_bytes; ///< Total capacity minus used memory.
+  Pressure pressure;             ///< Independent pressure estimate, possibly unknown.
 };
 
-/// Reads physical memory and pressure. macOS adds wired and compressed pages to internal
-/// pages after subtracting purgeable pages. Linux uses MemAvailable to derive use.
-/// An unavailable pressure reading leaves capacity usable. A failed capacity read reports
+/// Reads physical memory and pressure. macOS adds wired pages and pages occupied by the compressor
+/// to internal pages after subtracting purgeable pages. Linux uses MemAvailable to derive use.
+/// @return Byte counts even if pressure is unknown. A failed capacity read reports
 /// system_failure and inconsistent counts report invalid_input.
 [[nodiscard]] Result<MemorySample> sample_memory() noexcept;
-/// Returns a static string view naming the pressure level. Unrecognized values map to unknown.
+/// Names a memory pressure level.
+/// @param pressure Native pressure translated to its portable category.
+/// @return A view of a static name, or `unknown` for unrecognized values.
 [[nodiscard]] std::string_view pressure_name(Pressure pressure) noexcept;
 
 namespace detail {

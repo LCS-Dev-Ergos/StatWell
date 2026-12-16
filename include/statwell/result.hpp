@@ -12,24 +12,28 @@
 #include <string_view>
 #include <utility>
 
+/// Native system probes, package update counts and batch sampling.
 namespace statwell {
 /// Stable failure categories shared by native and derived readings.
-/// unavailable covers missing counters, a missing baseline or an unusable interval.
-/// unsupported identifies a facility or hardware source absent from this system.
-/// invalid_input identifies invalid arguments or malformed native data.
-/// system_failure reports a failed operating-system operation or subprocess.
-enum class ErrorCode : std::uint8_t { unavailable, unsupported, invalid_input, system_failure };
+enum class ErrorCode : std::uint8_t {
+  unavailable,   ///< No usable reading for this observation or interval.
+  unsupported,   ///< Hardware or operating system support is absent.
+  invalid_input, ///< An argument or input record failed validation.
+  system_failure ///< A system operation or provider command failed.
+};
 
 /// A stable category with an optional native diagnostic code.
 struct ProbeError {
-  ErrorCode code;
+  ErrorCode code;    ///< Portable category for branching independently of native codes.
   int native_code{}; ///< Platform error or command status supplied by the probe. Zero means absent.
 };
 
 /// Holds a reading of type T or the error for that reading.
 template <class T> using Result = std::expected<T, ProbeError>;
 
-/// Returns the stable string literal for a declared ErrorCode value.
+/// Names a probe failure for serialization.
+/// @param code A declared ErrorCode enumerator. Other values violate the precondition.
+/// @return A view of a string literal with static storage duration.
 [[nodiscard]] constexpr std::string_view error_name(ErrorCode code) noexcept {
   switch (code) {
   case ErrorCode::unavailable:

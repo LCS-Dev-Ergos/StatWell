@@ -20,8 +20,8 @@ struct BatterySample {
 };
 
 /// Reads a present internal battery from the operating system.
-/// Returns unsupported when none is available, invalid_input for malformed capacity or status,
-/// and system_failure when a required system operation fails.
+/// @return Charge and power state, or unsupported when none is available, invalid_input for
+/// malformed capacity or status, and system_failure when a required system operation fails.
 [[nodiscard]] Result<BatterySample> sample_battery() noexcept;
 
 namespace detail {

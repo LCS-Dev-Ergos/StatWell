@@ -135,3 +135,11 @@ Run the full check on a clean checkout of the same revision on both macOS and Li
 To rehearse an upgrade and rollback, run the old, new and old builds in turn as foreground daemons on one temporary runtime directory. Stop each daemon with SIGTERM before starting the next. A cached-only read should return 1 between runs, and each run should publish a new instance ID. Record the revision of each build. Two builds of the same revision do not test a version change.
 
 Before distributing a build, check that it includes the [license](../LICENSE) and that its runtime dependencies are available on the target system. Report any live integrations that remain untested.
+
+## Generate the C++ API Reference
+
+From the checkout root, run `mkdir -p builds` and then `doxygen Doxyfile`. Open
+`builds/doxygen/html/index.html` to browse the public headers or use
+`builds/doxygen/xml/index.xml` for automated inspection. The configuration excludes
+implementation details and fails on documentation warnings, including missing
+parameter and return descriptions. Building StatWell does not require Doxygen.
