@@ -1,29 +1,33 @@
+"""Exercise cache reads with simulated leases and unsafe runtime directories."""
+
 import fcntl
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
-
-BINARY = sys.argv.pop(1)
+from pathlib import Path
 
 
 class CachedSnapshot(unittest.TestCase):
-    def setUp(self):
+    """Distinguish a missing publication from a cache access error."""
+
+    def setUp(self) -> None:
+        """Reserve a private runtime location and register cleanup for the test."""
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.runtime = Path(directory.name) / "runtime"
 
-    def read(self, *args):
+    def read(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+        """Request a snapshot from this test's runtime directory."""
         return subprocess.run(
             [BINARY, "snapshot", "--runtime-dir", str(self.runtime), *args],
             capture_output=True, timeout=5
         )
 
-    def test_absence_and_idle_cache(self):
+    def test_absence_and_idle_cache(self) -> None:
+        """Treat a missing directory or an idle publisher as a cache miss."""
         missing = self.read("--cached-only")
         self.assertEqual((missing.returncode, missing.stdout, missing.stderr), (1, b"", b""))
         self.assertFalse(self.runtime.exists())
@@ -36,7 +40,8 @@ class CachedSnapshot(unittest.TestCase):
         self.assertEqual(self.read("--cached-only").returncode, 1)
         self.assertEqual(self.read().returncode, 0)
 
-    def test_active_writer_and_validation(self):
+    def test_active_writer_and_validation(self) -> None:
+        """Serve a valid active publication and reject malformed cached data."""
         reference = self.read()
         self.assertEqual(reference.returncode, 0, reference.stderr)
         document = json.loads(reference.stdout)
@@ -65,18 +70,21 @@ class CachedSnapshot(unittest.TestCase):
             os.chmod(snapshot, 0o644)
             self.assert_cache_error(b"mode 0600")
 
-    def assert_cache_error(self, reason):
+    def assert_cache_error(self, reason: bytes) -> None:
+        """Check that the cache failure reports its cause without emitting data."""
         for options in [(), ("--cached-only",)]:
             result = self.read(*options)
             self.assertEqual((result.returncode, result.stdout), (3, b""))
             self.assertIn(b"cannot read snapshot cache", result.stderr)
             self.assertIn(reason, result.stderr)
 
-    def test_unsafe_directory(self):
+    def test_unsafe_directory(self) -> None:
+        """Reject a runtime directory with excessive permissions."""
         self.runtime.mkdir()
         self.runtime.chmod(0o755)
         self.assert_cache_error(b"mode 0700")
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()

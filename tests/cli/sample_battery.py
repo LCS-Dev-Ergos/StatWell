@@ -1,14 +1,14 @@
+"""Check battery sampling on hosts with and without a built-in battery."""
+
 import json
-from pathlib import Path
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 
-BINARY = sys.argv.pop(1)
-
-
-def has_internal_battery():
+def has_internal_battery() -> bool:
+    """Detect a present system battery independently of StatWell."""
     if sys.platform == "darwin":
         sources = subprocess.check_output(["/usr/bin/pmset", "-g", "batt"], text=True)
         return "InternalBattery-" in sources
@@ -29,7 +29,10 @@ def has_internal_battery():
 
 
 class SampleBattery(unittest.TestCase):
-    def test_native_reading(self):
+    """Compare battery availability with native power-source discovery."""
+
+    def test_native_reading(self) -> None:
+        """Match battery fields or an unsupported result to the native inventory."""
         present = has_internal_battery()
         result = subprocess.run(
             [BINARY, "sample", "--metric", "battery", "--format", "json"],
@@ -58,4 +61,5 @@ class SampleBattery(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()

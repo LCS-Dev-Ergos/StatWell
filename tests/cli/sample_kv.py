@@ -1,15 +1,18 @@
+"""Check the versioned key-value output of the sample command."""
+
 import re
 import subprocess
 import sys
 import unittest
 
-
-BINARY = sys.argv.pop(1)
 LOOPBACK = "lo0" if sys.platform == "darwin" else "lo"
 
 
 class SampleKeyValues(unittest.TestCase):
-    def invoke(self, *args):
+    """Validate header lines, metric order and scalar formatting."""
+
+    def invoke(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """Run the CLI with a deadline and capture both output streams."""
         return subprocess.run(
             [BINARY, "sample", *args, "--format", "kv"],
             capture_output=True,
@@ -17,7 +20,8 @@ class SampleKeyValues(unittest.TestCase):
             timeout=5,
         )
 
-    def fields(self, result, code=0):
+    def fields(self, result: subprocess.CompletedProcess[str], code: int = 0) -> dict[str, str]:
+        """Validate the version and timestamp, then return unique key-value pairs."""
         self.assertEqual(result.returncode, code, result.stderr or result.stdout)
         lines = result.stdout.splitlines()
         self.assertEqual(lines[0], "schema.version=1")
@@ -28,14 +32,17 @@ class SampleKeyValues(unittest.TestCase):
         self.assertEqual(len(fields), len(pairs))
         return fields
 
-    def metric(self, fields, name):
+    def metric(self, fields: dict[str, str], name: str) -> dict[str, str]:
+        """Strip the requested metric prefix and discard other records."""
         prefix = name + "."
         return {key[len(prefix):]: value for key, value in fields.items() if key.startswith(prefix)}
 
-    def assert_decimal(self, text):
+    def assert_decimal(self, text: str) -> None:
+        """Require a nonnegative decimal with six fractional digits."""
         self.assertIsNotNone(re.fullmatch(r"[0-9]+\.[0-9]{6}", text))
 
-    def test_partial_success_and_typed_values(self):
+    def test_partial_success_and_typed_values(self) -> None:
+        """Preserve typed scalar fields when one selected probe fails."""
         result = self.invoke(
             "--metric", "memory", "--metric", "load", "--metric", "disk",
             "--metric", "battery", "--disk-path", "",
@@ -78,7 +85,8 @@ class SampleKeyValues(unittest.TestCase):
             self.assertEqual(battery["error"], "unsupported")
             self.assertRegex(battery["native_code"], r"^\d+$")
 
-    def test_cpu_and_network_are_decimal(self):
+    def test_cpu_and_network_are_decimal(self) -> None:
+        """Require fixed precision for utilization and throughput."""
         fields = self.fields(
             self.invoke(
                 "--metric", "cpu", "--metric", "network", "--interface", LOOPBACK,
@@ -96,7 +104,8 @@ class SampleKeyValues(unittest.TestCase):
         for key in ("download_bytes_per_second", "upload_bytes_per_second"):
             self.assert_decimal(network[key])
 
-    def test_disk_success_and_metric_order(self):
+    def test_disk_success_and_metric_order(self) -> None:
+        """Emit disk capacity in canonical order despite reversed selection."""
         fields = self.fields(self.invoke("--metric", "disk", "--metric", "load", "--disk-path", "/"))
         groups = [key for key in fields if key.endswith(".status")]
         self.assertEqual(groups, ["load.status", "disk.status"])
@@ -108,17 +117,20 @@ class SampleKeyValues(unittest.TestCase):
         self.assertGreater(int(disk["total_bytes"]), 0)
         self.assertLessEqual(int(disk["available_bytes"]), int(disk["total_bytes"]))
 
-    def test_total_failure(self):
+    def test_total_failure(self) -> None:
+        """Emit the error fields and a failure status when no reading succeeds."""
         fields = self.fields(self.invoke("--metric", "disk", "--disk-path", ""), code=1)
         self.assertEqual(
             fields, {"disk.status": "error", "disk.error": "invalid_input", "disk.native_code": "0"}
         )
 
-    def test_missing_network_interface_is_an_argument_error(self):
+    def test_missing_network_interface_is_an_argument_error(self) -> None:
+        """Reject network selection without an interface before producing output."""
         result = self.invoke("--metric", "network")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()

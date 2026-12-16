@@ -2,19 +2,21 @@
 
 import configparser
 import os
-from pathlib import Path
 import plistlib
 import shlex
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
+from typing import Any, Union
 
 
-def run(*args, **kwargs):
+def run(*args: Union[str, Path], **kwargs: Any) -> None:
+    """Run a build or verification command and propagate nonzero exits."""
     subprocess.run(args, check=True, **kwargs)
 
 
-def check_service(root, stage, source):
+def check_service(root: Path, stage: Path, source: Path) -> None:
     """Check the final command without loading the staged service."""
     (binary,) = (path for path in stage.rglob("statwell") if path.is_file())
     command = [str(Path("/") / binary.relative_to(root)), "daemon"]
@@ -42,21 +44,28 @@ def check_service(root, stage, source):
             raise ValueError("Unexpected systemd command or restart policy")
 
 
-with tempfile.TemporaryDirectory() as temp:
-    root = Path(temp)
-    prefix = root / "moved prefix"
-    build = root / "consumer"
-    source = Path(__file__).resolve().parents[2]
-    stage = root / "stage & 100% <test>"
-    run("cmake", "--install", sys.argv[1], "--prefix", "/" + stage.name,
-        env=dict(os.environ, DESTDIR=temp))
-    check_service(root, stage, source)
-    stage.rename(prefix)
-    (license_file,) = prefix.rglob("licenses/StatWell/LICENSE")
-    if license_file.read_bytes() != (source / "LICENSE").read_bytes():
-        raise RuntimeError("Installed license differs from the source license")
-    (config,) = prefix.rglob("StatWellConfig.cmake")
-    run("cmake", "-S", Path(__file__).parent / "consumer", "-B", build, "-G", "Ninja",
-        f"-DStatWell_DIR={config.parent}")
-    run("cmake", "--build", build)
-    run("ctest", "--test-dir", build, "--output-on-failure", "--no-tests=error")
+def main() -> int:
+    """Verify a staged installation after relocating it to a new prefix."""
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        prefix = root / "moved prefix"
+        build = root / "consumer"
+        source = Path(__file__).resolve().parents[2]
+        stage = root / "stage & 100% <test>"
+        run("cmake", "--install", sys.argv[1], "--prefix", "/" + stage.name,
+            env=dict(os.environ, DESTDIR=temp))
+        check_service(root, stage, source)
+        stage.rename(prefix)
+        (license_file,) = prefix.rglob("licenses/StatWell/LICENSE")
+        if license_file.read_bytes() != (source / "LICENSE").read_bytes():
+            raise RuntimeError("Installed license differs from the source license")
+        (config,) = prefix.rglob("StatWellConfig.cmake")
+        run("cmake", "-S", Path(__file__).parent / "consumer", "-B", build, "-G", "Ninja",
+            f"-DStatWell_DIR={config.parent}")
+        run("cmake", "--build", build)
+        run("ctest", "--test-dir", build, "--output-on-failure", "--no-tests=error")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -10,10 +10,9 @@ import time
 import unittest
 from pathlib import Path
 
-BINARY = sys.argv.pop(1)
 
-
-def check_reaped(pid):
+def check_reaped(pid: int) -> None:
+    """Fail if the provider process still exists after shutdown."""
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
@@ -22,24 +21,30 @@ def check_reaped(pid):
 
 
 class ProviderCLI(unittest.TestCase):
-    def setUp(self):
+    """Exercise provider scheduling, cancellation and cache reuse."""
+
+    def setUp(self) -> None:
+        """Reserve a private runtime location and register cleanup for the test."""
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
         self.runtime = ["--runtime-dir", str(self.root / "runtime")]
 
-    def script(self, name, body):
+    def script(self, name: str, body: str) -> str:
+        """Install an executable shell fixture in the test directory."""
         path = self.root / name
         path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
         path.chmod(0o700)
         return str(path)
 
-    def snapshot(self, *args):
+    def snapshot(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+        """Capture a snapshot command against the private runtime directory."""
         return subprocess.run(
             [BINARY, "snapshot", *self.runtime, *args], capture_output=True, timeout=5
         )
 
-    def test_invalid_options(self):
+    def test_invalid_options(self) -> None:
+        """Reject malformed provider settings before starting a check."""
         for options in (
             ["--provider", "unknown"],
             ["--cadence", "homebrew=200"],
@@ -51,7 +56,8 @@ class ProviderCLI(unittest.TestCase):
                 result = self.snapshot(*options)
                 assert (result.returncode, result.stdout) == (2, b"")
 
-    def test_fallback_once(self):
+    def test_fallback_once(self) -> None:
+        """Run an enabled provider once for a direct snapshot."""
         brew = self.script(
             "brew",
             """
@@ -82,9 +88,10 @@ echo '{"formulae":[{}],"casks":[{}]}'
         assert record["max_age_ms"] == 1500
         assert not record["refreshing"]
         assert "pacman" not in metrics
-        assert (self.root / "calls").read_text() == "run\n"
+        assert (self.root / "calls").read_text(encoding="utf-8") == "run\n"
 
-    def start_slow(self, command, *args):
+    def start_slow(self, command: str, *args: str) -> tuple[subprocess.Popen[bytes], int]:
+        """Wait for a slow provider to start and return the process and provider PID."""
         brew = self.script("slow", 'echo $$ > "${0%/*}/pid"\nexec /bin/sleep 15\n')
         proc = subprocess.Popen(
             [
@@ -101,7 +108,8 @@ echo '{"formulae":[{}],"casks":[{}]}'
             stderr=subprocess.PIPE,
         )
 
-        def stop():
+        def stop() -> None:
+            """Terminate and reap the child if it is still running."""
             if proc.poll() is None:
                 proc.terminate()
             proc.communicate(timeout=5)
@@ -109,13 +117,14 @@ echo '{"formulae":[{}],"casks":[{}]}'
         self.addCleanup(stop)
         deadline = time.monotonic() + 5
         pid = self.root / "pid"
-        while not pid.exists() or not pid.read_text().strip():
+        while not pid.exists() or not pid.read_text(encoding="utf-8").strip():
             assert proc.poll() is None
             assert time.monotonic() < deadline
             time.sleep(0.02)
-        return proc, int(pid.read_text())
+        return proc, int(pid.read_text(encoding="utf-8"))
 
-    def test_daemon_terminal_signals(self):
+    def test_daemon_terminal_signals(self) -> None:
+        """Check shutdown and provider cleanup for terminal signals."""
         for sig in (signal.SIGHUP, signal.SIGQUIT):
             for disposition in (signal.SIG_DFL, signal.SIG_IGN):
                 with self.subTest(sig=sig, disposition=disposition):
@@ -137,7 +146,8 @@ echo '{"formulae":[{}],"casks":[{}]}'
                     check_reaped(worker)
                     assert not (self.root / "runtime" / "snapshot.json").exists()
 
-    def test_system_sampling_follows_package_checks(self):
+    def test_system_sampling_follows_package_checks(self) -> None:
+        """Keep system readings fresh when a fallback provider runs slowly."""
         checker = self.script("delayed", 'sleep 0.4\necho "fixture 1 -> 2"\n')
         result = self.snapshot("--provider", "pacman", "--checkupdates-bin", checker)
         assert result.returncode == 0, result.stderr
@@ -147,14 +157,16 @@ echo '{"formulae":[{}],"casks":[{}]}'
         for name in ("cpu", "load", "network"):
             assert metrics[name]["sampled_at_unix_ms"] >= completed
 
-    def test_interrupted_fallback(self):
+    def test_interrupted_fallback(self) -> None:
+        """Reap a slow provider when direct sampling is interrupted."""
         proc, worker = self.start_slow("snapshot")
         proc.terminate()
         assert proc.communicate(timeout=4)[0] == b""
         assert proc.returncode == -signal.SIGTERM
         check_reaped(worker)
 
-    def test_independent_workers_and_cache(self):
+    def test_independent_workers_and_cache(self) -> None:
+        """Publish independent provider outcomes and serve them from the cache."""
         pacman = self.script("checker", 'echo "fixture 1 -> 2"\n')
         proc, worker = self.start_slow(
             "daemon", "--provider", "pacman", "--checkupdates-bin", pacman
@@ -184,6 +196,7 @@ echo '{"formulae":[{}],"casks":[{}]}'
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     if not __debug__:
         raise RuntimeError("Run provider tests with Python assertions enabled")
     unittest.main()

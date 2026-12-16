@@ -8,7 +8,7 @@ import zlib
 from pathlib import Path
 
 
-def check_argb(image, size):
+def check_argb(image: bytes, size: int) -> None:
     """Check all four channels of the renderer's literal-run ARGB subset."""
     runs = size * size // 128
     if image[:4] != b"ARGB" or len(image) != 4 + 4 * runs * 129:
@@ -26,7 +26,7 @@ def check_argb(image, size):
             raise ValueError("Unexpected ARGB mark color")
 
 
-def check_png(image, size):
+def check_png(image: bytes, size: int) -> None:
     """Verify RGBA dimensions, permitted chunks, checksums and scanline framing."""
     if not image.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"):
         raise ValueError("Missing PNG signature")
@@ -67,7 +67,7 @@ def check_png(image, size):
         raise ValueError("Invalid PNG scanlines")
 
 
-def validate(path):
+def validate(path: Path) -> None:
     """Require each standard and Retina slot exactly once without extra metadata."""
     data = path.read_bytes()
     if data[:8] != struct.pack(">4sI", b"icns", len(data)):

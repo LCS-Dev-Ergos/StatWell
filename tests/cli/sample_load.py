@@ -1,3 +1,5 @@
+"""Check the three load averages against the running system."""
+
 import json
 import math
 import os
@@ -7,14 +9,15 @@ import time
 import unittest
 
 
-BINARY = sys.argv.pop(1)
-
-
 class SampleLoad(unittest.TestCase):
-    def invoke(self, *args):
+    """Check the load-only JSON response and selection errors."""
+
+    def invoke(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """Run the CLI with a deadline and capture both output streams."""
         return subprocess.run([BINARY, *args], capture_output=True, text=True, timeout=5)
 
-    def test_native_reading(self):
+    def test_native_reading(self) -> None:
+        """Compare all three averages when the host readings stay stable."""
         before = os.getloadavg()
         start = time.time_ns() // 1_000_000
         result = self.invoke("sample", "--metric", "load", "--format", "json")
@@ -34,7 +37,8 @@ class SampleLoad(unittest.TestCase):
             if before[index] == after[index]:
                 self.assertAlmostEqual(load[key], before[index], delta=0.000001)
 
-    def test_invalid_selection(self):
+    def test_invalid_selection(self) -> None:
+        """Reject an unknown metric without emitting a document."""
         for args in (("--metric",), ("--metric", "missing"), ("--format", "missing")):
             with self.subTest(args=args):
                 result = self.invoke(*args)
@@ -43,4 +47,5 @@ class SampleLoad(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()

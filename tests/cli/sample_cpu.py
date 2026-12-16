@@ -1,3 +1,5 @@
+"""Verify CPU percentages and the shared sampling interval."""
+
 import json
 import math
 import subprocess
@@ -6,14 +8,15 @@ import time
 import unittest
 
 
-BINARY = sys.argv.pop(1)
-
-
 class SampleCpu(unittest.TestCase):
-    def invoke(self, *args):
+    """Check CPU readings, timing and argument validation."""
+
+    def invoke(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """Run the CLI with a deadline and capture both output streams."""
         return subprocess.run([BINARY, *args], capture_output=True, text=True, timeout=8)
 
-    def test_native_reading(self):
+    def test_native_reading(self) -> None:
+        """Bound each percentage and check that user and system add up to total."""
         start = time.time_ns() // 1_000_000
         monotonic_start = time.monotonic()
         result = self.invoke("sample", "--interval-ms", "50", "--metric", "cpu", "--format", "json")
@@ -38,14 +41,16 @@ class SampleCpu(unittest.TestCase):
             cpu["user_percent"] + cpu["system_percent"], cpu["total_percent"], delta=0.000002
         )
 
-    def test_default_interval(self):
+    def test_default_interval(self) -> None:
+        """Verify that rate sampling waits for the default interval."""
         start = time.monotonic()
         result = self.invoke("--metric", "cpu")
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
         self.assertGreaterEqual(time.monotonic() - start, 0.2)
         self.assertEqual(json.loads(result.stdout)["metrics"]["cpu"]["status"], "ok")
 
-    def test_invalid_intervals(self):
+    def test_invalid_intervals(self) -> None:
+        """Reject invalid CPU intervals without writing a sample."""
         for suffix in (
             (), ("49",), ("5001",), ("-50",), ("50ms",), ("50.0",), (" 50",),
             ("999999999999999999999999999999",),
@@ -55,11 +60,13 @@ class SampleCpu(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertEqual(result.stdout, "")
 
-    def test_interval_is_ignored_for_load(self):
+    def test_interval_is_ignored_for_load(self) -> None:
+        """Allow a load reading without a rate measurement."""
         result = self.invoke("sample", "--metric", "load", "--interval-ms", "50")
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
         self.assertEqual(json.loads(result.stdout)["metrics"]["load"]["status"], "ok")
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()

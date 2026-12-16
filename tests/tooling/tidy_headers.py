@@ -1,12 +1,13 @@
 """Check header filtering and portability diagnostics with the project clang-tidy policy."""
 
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from pathlib import Path
 
 
-def check_headers(checkout, working_directory):
+def check_headers(checkout: str, working_directory: str) -> None:
+    """Compare project and dependency diagnostics for one checkout layout."""
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory).resolve() / checkout
         tidy = root / "scripts/tidy"
@@ -27,7 +28,7 @@ def check_headers(checkout, working_directory):
                     "template void Base<int>::run();\n"
                 )
             else:
-                path.write_text(f"inline int {path.stem}_probe(int n) {{ return sizeof(sizeof(n)); }}\n")
+                path.write_text(f"inline int {path.stem}_probe(int n) {{ return sizeof(sizeof(n)); }}\n", encoding="utf-8")
         source = root / "probe.cpp"
         # Only the checkout-anchored wrapper can distinguish a dependency's src tree.
         # clang-tidy 20 can suppress header diagnostics when launched beside .clang-tidy.
@@ -35,7 +36,7 @@ def check_headers(checkout, working_directory):
         if working_directory == ".":
             plain.append(f"--config-file={root / '.clang-tidy'}")
         for command, includes in (([tidy], headers), (plain, (public, private))):
-            source.write_text("".join(f'#include "{name}"\n' for name in includes))
+            source.write_text("".join(f'#include "{name}"\n' for name in includes), encoding="utf-8")
             result = subprocess.run(
                 [*command, source, "--", "-std=c++23"],
                 cwd=root / working_directory,

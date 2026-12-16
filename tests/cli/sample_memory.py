@@ -1,3 +1,5 @@
+"""Check memory accounting against native physical capacity."""
+
 import json
 import subprocess
 import sys
@@ -5,10 +7,8 @@ import time
 import unittest
 
 
-BINARY = sys.argv.pop(1)
-
-
-def native_capacity():
+def native_capacity() -> int:
+    """Read the physical memory size in bytes from the operating system."""
     if sys.platform == "darwin":
         output = subprocess.check_output(["/usr/sbin/sysctl", "-n", "hw.memsize"], text=True)
         return int(output)
@@ -18,10 +18,14 @@ def native_capacity():
 
 
 class SampleMemory(unittest.TestCase):
-    def invoke(self, *args):
+    """Verify the byte counts and pressure field of a memory sample."""
+
+    def invoke(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """Run the CLI with a deadline and capture both output streams."""
         return subprocess.run([BINARY, *args], capture_output=True, text=True, timeout=5)
 
-    def test_native_reading(self):
+    def test_native_reading(self) -> None:
+        """Check total bytes and the partition between used and available memory."""
         capacity = native_capacity()
         start = time.time_ns() // 1_000_000
         result = self.invoke("sample", "--metric", "memory", "--format", "json")
@@ -48,7 +52,6 @@ class SampleMemory(unittest.TestCase):
         self.assertIn(memory["pressure"], {"unknown", "normal", "warning", "critical"})
 
 
-
-
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()

@@ -1,3 +1,5 @@
+"""Validate direct snapshot records in an isolated runtime directory."""
+
 import json
 import math
 import os
@@ -6,9 +8,8 @@ import sys
 import tempfile
 import time
 import unittest
+from typing import Any
 
-
-BINARY = sys.argv.pop(1)
 LOOPBACK = "lo0" if sys.platform == "darwin" else "lo"
 MAX_AGE_MS = {
     "cpu": 6_000,
@@ -30,14 +31,18 @@ METADATA = {
 
 
 class SnapshotCli(unittest.TestCase):
-    def invoke(self, *args):
+    """Check snapshot schema, metric failures and output errors."""
+
+    def invoke(self, *args: str) -> subprocess.CompletedProcess[str]:
+        """Run the CLI with a deadline and capture both output streams."""
         with tempfile.TemporaryDirectory() as parent:
             return subprocess.run(
                 [BINARY, "snapshot", "--runtime-dir", f"{parent}/runtime", *args],
                 capture_output=True, text=True, timeout=5
             )
 
-    def snapshot(self, *args):
+    def snapshot(self, *args: str) -> dict[str, Any]:
+        """Decode and check a direct snapshot before returning its document."""
         start = time.time_ns() // 1_000_000
         result = self.invoke(*args)
         end = time.time_ns() // 1_000_000
@@ -75,7 +80,8 @@ class SnapshotCli(unittest.TestCase):
                     self.assertIs(type(reading["native_code"]), int)
         return document
 
-    def test_fresh_snapshot(self):
+    def test_fresh_snapshot(self) -> None:
+        """Check initial identity, sequence and metric freshness metadata."""
         first = self.snapshot()
         second = self.snapshot()
         self.assertNotEqual(first["instance_id"], second["instance_id"])
@@ -110,7 +116,8 @@ class SnapshotCli(unittest.TestCase):
         self.assertEqual(metrics["network"]["error"], "invalid_input")
         self.assertEqual(metrics["network"]["native_code"], 0)
 
-    def test_explicit_interface_and_disk_error(self):
+    def test_explicit_interface_and_disk_error(self) -> None:
+        """Keep the selected interface reading alongside a disk probe error."""
         metrics = self.snapshot("--interface", LOOPBACK, "--disk-path", "")["metrics"]
         self.assertEqual(metrics["disk"]["status"], "error")
         self.assertEqual(metrics["disk"]["error"], "invalid_input")
@@ -122,7 +129,8 @@ class SnapshotCli(unittest.TestCase):
         self.assertEqual(set(values), {"download_bytes_per_second", "upload_bytes_per_second"})
         self.assertTrue(all(math.isfinite(value) and value >= 0 for value in values.values()))
 
-    def test_output_failure(self):
+    def test_output_failure(self) -> None:
+        """Report failure when the destination cannot accept the output."""
         with tempfile.TemporaryDirectory() as parent, open(os.devnull, "rb") as read_only:
             result = subprocess.run(
                 [BINARY, "snapshot", "--runtime-dir", f"{parent}/runtime"], stdout=read_only, stderr=subprocess.PIPE, timeout=5
@@ -130,7 +138,8 @@ class SnapshotCli(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"cannot write snapshot", result.stderr)
 
-    def test_invalid_arguments(self):
+    def test_invalid_arguments(self) -> None:
+        """Reject malformed snapshot requests with empty stdout."""
         for args in (("--interface",), ("--disk-path",), ("--metric", "load"), ("--format", "kv")):
             with self.subTest(args=args):
                 result = self.invoke(*args)
@@ -139,4 +148,5 @@ class SnapshotCli(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()

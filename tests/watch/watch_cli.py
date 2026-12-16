@@ -1,3 +1,5 @@
+"""Exercise watcher arguments and event delivery using a synthetic Mach service."""
+
 import json
 import os
 import select
@@ -8,10 +10,12 @@ import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Callable, Iterator, Sequence
 
 
 @contextmanager
-def process(arguments, **options):
+def process(arguments: Sequence[str], **options: Any) -> Iterator[subprocess.Popen[bytes]]:
+    """Keep a child alive for the test and reap it on context exit."""
     child = subprocess.Popen(arguments, stderr=subprocess.PIPE, **options)
     try:
         yield child
@@ -26,11 +30,18 @@ def process(arguments, **options):
 
 
 class ReceiverMessages:
-    def __init__(self, process):
+    """Buffer partial receiver output until a complete matching line arrives."""
+
+    def __init__(self, process: subprocess.Popen[bytes]) -> None:
+        """Attach to the synthetic receiver with an empty byte buffer."""
+        if process.stdout is None:
+            raise ValueError("Receiver stdout must be piped")
+        self.output = process.stdout
         self.process = process
         self.pending = b""
 
-    def wait(self, predicate, timeout=7):
+    def wait(self, predicate: Callable[[str], bool], timeout: float = 7) -> str:
+        """Return the first matching line before the deadline or fail on receiver exit."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             while b"\n" in self.pending:
@@ -40,25 +51,27 @@ class ReceiverMessages:
                     return line
             if self.process.poll() is not None:
                 raise AssertionError("Synthetic Mach receiver exited")
-            if select.select([self.process.stdout], [], [], 0.1)[0]:
-                self.pending += os.read(self.process.stdout.fileno(), 65_536)
+            if select.select([self.output], [], [], 0.1)[0]:
+                self.pending += os.read(self.output.fileno(), 65_536)
         raise AssertionError("Expected Mach message was not received")
 
 
-def event_fields(line):
+def event_fields(line: str) -> dict[str, str]:
+    """Decode a test event or return an empty mapping for unrelated messages."""
     tokens = line.split("|")
     if tokens[:2] != ["--trigger", "test_event"] or tokens[-2:] != ["", ""]:
         return {}
     return dict(token.split("=", 1) for token in tokens[2:-2])
 
 
-def wait_snapshot(runtime, daemon):
+def wait_snapshot(runtime: Path, daemon: subprocess.Popen[bytes]) -> dict[str, Any]:
+    """Wait until the publisher produces a successful CPU reading."""
     deadline = time.monotonic() + 5
     while time.monotonic() < deadline:
         if daemon.poll() is not None:
             raise AssertionError("Daemon exited before the watch test")
         try:
-            doc = json.loads((runtime / "snapshot.json").read_text())
+            doc = json.loads((runtime / "snapshot.json").read_text(encoding="utf-8"))
             if doc["metrics"]["cpu"]["status"] == "ok":
                 return doc
         except FileNotFoundError:
@@ -67,7 +80,10 @@ def wait_snapshot(runtime, daemon):
     raise AssertionError("Daemon did not publish CPU data")
 
 
-def wait_diagnostic(watcher, expected, timeout=5):
+def wait_diagnostic(watcher: subprocess.Popen[bytes], expected: bytes, timeout: float = 5) -> None:
+    """Accumulate stderr until the expected diagnostic arrives or time runs out."""
+    if watcher.stderr is None:
+        raise ValueError("Watcher stderr must be piped")
     received = b""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -79,7 +95,7 @@ def wait_diagnostic(watcher, expected, timeout=5):
     raise AssertionError(f"Expected {expected!r} in {received!r}")
 
 
-def check_cache_recovery(binary, receiver_binary, parent):
+def check_cache_recovery(binary: str, receiver_binary: str, parent: Path) -> None:
     """A fixable cache failure names its cause and watching resumes after the repair."""
     runtime = parent / "unsafe"
     runtime.mkdir()
@@ -103,7 +119,8 @@ def check_cache_recovery(binary, receiver_binary, parent):
                 wait_diagnostic(watcher, b"delivery recovered")
 
 
-def main():
+def main() -> int:
+    """Check watch argument errors and platform-specific delivery behavior."""
     binary = sys.argv[1]
     command = [binary, "watch", "--metric", "cpu", "--event", "test_event"]
     isolated = {**os.environ, "BAR_NAME": "statwell_test_" + uuid.uuid4().hex}
@@ -135,7 +152,7 @@ def main():
         assert result.returncode == 2
         assert not result.stdout
         assert "available on macOS only" in result.stderr
-        return
+        return 0
 
     invalid_bar = subprocess.run(
         command, env={**isolated, "BAR_NAME": "invalid name"}, capture_output=True, timeout=3
@@ -176,8 +193,10 @@ def main():
                         assert 0 <= float(event["total_percent"]) <= 100
                 assert watcher.poll() is None, "Watcher exited during receiver recovery"
 
+    return 0
+
 
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Watch checks require assertions")
-    main()
+    raise SystemExit(main())

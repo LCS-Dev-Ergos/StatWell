@@ -1,27 +1,33 @@
+"""Check per-metric scheduling and freshness metadata across daemon pauses."""
+
 import json
 import os
-from pathlib import Path
 import signal
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
-
-BINARY = sys.argv.pop(1)
+from pathlib import Path
+from typing import Any
 
 
 class Cadence(unittest.TestCase):
-    def setUp(self):
+    """Verify cadence overrides for one-shot and published snapshots."""
+
+    def setUp(self) -> None:
+        """Reserve a private runtime location and register cleanup for the test."""
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.runtime = str(Path(temporary.name) / "runtime")
 
-    def snapshot(self, *args):
+    def snapshot(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+        """Capture a snapshot command against the private runtime directory."""
         return subprocess.run([BINARY, "snapshot", "--runtime-dir", self.runtime, *args],
                               capture_output=True, timeout=5)
 
-    def test_one_shot_max_age_and_validation(self):
+    def test_one_shot_max_age_and_validation(self) -> None:
+        """Check cadence-derived age limits and reject invalid overrides."""
         result = self.snapshot("--cadence", "memory=200", "--cadence", "memory=100")
         self.assertEqual(result.returncode, 0, result.stderr)
         metrics = json.loads(result.stdout)["metrics"]
@@ -31,13 +37,15 @@ class Cadence(unittest.TestCase):
             with self.subTest(option=option):
                 self.assertEqual(self.snapshot("--cadence", option).returncode, 2)
 
-    def test_independent_publication_after_resume(self):
+    def test_independent_publication_after_resume(self) -> None:
+        """Resume overdue work without replaying every missed interval."""
         period_ms = 100
         command = [BINARY, "daemon", "--runtime-dir", self.runtime, "--cadence", f"load={period_ms}",
                    "--cadence", "cpu=3600000"]
         proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
-            def read_after(sequence):
+            def read_after(sequence: int) -> dict[str, Any]:
+                """Wait for a later load sequence and return the published metric map."""
                 deadline = time.monotonic() + 5
                 while time.monotonic() < deadline:
                     self.assertIsNone(proc.poll())
@@ -82,4 +90,5 @@ class Cadence(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    BINARY = sys.argv.pop(1)
     unittest.main()
