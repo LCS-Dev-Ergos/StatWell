@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/package_process.cpp
+ * @file tests/core/package_process.cpp
  * @brief Verifies command execution, descriptor handling and process cleanup limits.
  */
 //===------------------------------------------------------------------------------------------===//

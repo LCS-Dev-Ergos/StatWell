@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/snapshot_decode.cpp
+ * @file tests/protocol/snapshot_decode.cpp
  * @brief Verifies typed snapshot decoding, schema validation and document limits.
  */
 //===------------------------------------------------------------------------------------------===//

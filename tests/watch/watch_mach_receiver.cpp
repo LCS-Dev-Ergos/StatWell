@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/watch_mach_receiver.cpp
+ * @file tests/watch/watch_mach_receiver.cpp
  * @brief Provides an isolated Mach receiver for the SketchyBar watch contract.
  */
 //===------------------------------------------------------------------------------------------===//

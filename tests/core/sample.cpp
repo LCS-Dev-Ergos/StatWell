@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/sample.cpp
+ * @file tests/core/sample.cpp
  * @brief Verifies batch selection, timing and partial failures with injected probes.
  */
 //===------------------------------------------------------------------------------------------===//

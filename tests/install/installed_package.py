@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as temp:
     root = Path(temp)
     prefix = root / "moved prefix"
     build = root / "consumer"
-    source = Path(__file__).resolve().parents[1]
+    source = Path(__file__).resolve().parents[2]
     stage = root / "stage & 100% <test>"
     run("cmake", "--install", sys.argv[1], "--prefix", "/" + stage.name,
         env=dict(os.environ, DESTDIR=temp))

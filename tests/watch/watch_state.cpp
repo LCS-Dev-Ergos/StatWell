@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/watch_state.cpp
+ * @file tests/watch/watch_state.cpp
  * @brief Verifies event fields, freshness, delivery retries and payload limits.
  */
 //===------------------------------------------------------------------------------------------===//

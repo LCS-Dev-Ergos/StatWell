@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/battery.cpp
+ * @file tests/core/battery.cpp
  * @brief Verifies battery conversion, native status and Linux power-supply parsing.
  */
 //===------------------------------------------------------------------------------------------===//

@@ -3,7 +3,7 @@ project(StatWellConsumer LANGUAGES CXX)
 
 set(CMAKE_DISABLE_FIND_PACKAGE_nlohmann_json ON)
 find_package(StatWell CONFIG REQUIRED)
-add_executable(consumer ../battery.cpp)
+add_executable(consumer ../../core/battery.cpp)
 target_link_libraries(consumer PRIVATE StatWell::statwell_core)
 
 enable_testing()

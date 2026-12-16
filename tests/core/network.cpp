@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/network.cpp
+ * @file tests/core/network.cpp
  * @brief Verifies rate calculation, baseline handling, parsing and native counters.
  */
 //===------------------------------------------------------------------------------------------===//

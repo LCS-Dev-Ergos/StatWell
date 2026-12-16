@@ -6,6 +6,12 @@ After [building StatWell](../README.md#build-and-take-a-sample), run the tests f
 ctest --preset debug
 ```
 
+The [test tree](../tests/) groups probe contracts under `core/`, snapshot
+encoding and storage under `protocol/`, publisher and refresh behavior under
+`daemon/`, and event delivery under `watch/`. The `cli/` directory covers the
+sample command. The `assets/`, `install/` and `tooling/` directories check the
+icon, installed package and development tools.
+
 ## Build Profiles
 
 Run each command from the checkout root. Use the same preset name to configure, build and test. Each preset uses Ninja, enables tests and writes its own `compile_commands.json`.
@@ -83,7 +89,7 @@ python3 -m pip install --only-binary=:all: "clang-format==$(cat tools/clang-form
 ./scripts/check
 ```
 
-[The check script](../scripts/check) verifies the formatter version, enables tests and builds Debug with Ninja, checks formatting, tests the header filter, runs clang-tidy and invokes CTest. Formatting covers all `.cpp` and `.hpp` files under `include/statwell/`, `src/` and `tests/`, including nested directories. The analysis runs on every `.cpp` file under `src/` and `tests/`. Verification fails if CTest finds no tests. The [header filter test](../tests/tidy_headers.py) and [package check](../tests/installed_package.py) run separately from the main CTest suite. The latter checks the staged service command and the macOS icon, moves the temporary installation and builds a separate consumer against the installed core and CLI.
+[The check script](../scripts/check) verifies the formatter version, enables tests and builds Debug with Ninja, checks formatting, tests the header filter, runs clang-tidy and invokes CTest. Formatting covers all `.cpp` and `.hpp` files under `include/statwell/`, `src/` and `tests/`, including nested directories. The analysis runs on every `.cpp` file under `src/` and `tests/`. Verification fails if CTest finds no tests. The [header filter test](../tests/tooling/tidy_headers.py) and [package check](../tests/install/installed_package.py) run separately from the main CTest suite. The latter checks the staged service command and the macOS icon, moves the temporary installation and builds a separate consumer against the installed core and CLI.
 
 For a focused analysis after configuring the build, run `./scripts/tidy -p builds/debug src/cli/main.cpp`. The wrapper limits header diagnostics to the checkout's `include/statwell/` and `src/` trees. Plain clang-tidy and editors use the fallback in [.clang-tidy](../.clang-tidy), which can also match similarly named directories in dependencies. If clang-tidy 20 suppresses header diagnostics when invoked from the checkout root, use `./scripts/tidy` or pass `--config-file=.clang-tidy` explicitly.
 
@@ -98,7 +104,7 @@ ctest --preset debug -R '^sample_(battery|cpu|disk|load|memory|network)$'
 The tests check capacities and valid ranges. To compare live values, take native readings immediately before and after the sample.
 
 - **CPU.** Sample with a long interval such as `--interval-ms 2000`. On macOS, call `host_processor_info` with `PROCESSOR_CPU_LOAD_INFO` at both ends of the interval and sum the tick deltas across processors. On Linux, use the first line of `/proc/stat`, counting I/O wait and steal as idle time.
-- **Load.** The [load test](../tests/sample_load.py) compares averages only when the host readings before and after the command agree.
+- **Load.** The [load test](../tests/cli/sample_load.py) compares averages only when the host readings before and after the command agree.
 - **Disk.** Compare total bytes with `f_blocks × f_frsize` from `statvfs` on the same path. Available space uses `f_bavail` and can change between calls.
 - **Memory.** Compare total bytes with `hw.memsize` on macOS or `MemTotal` in Linux's `/proc/meminfo` multiplied by 1024. For used bytes on macOS, add `Anonymous pages`, `Pages wired down` and `Pages occupied by compressor` from `vm_stat`. Subtract `Pages purgeable` and multiply by the page size. On Linux, compute `(MemTotal - MemAvailable) * 1024`.
 - **Network.** Use the loopback interface (`lo0` on macOS or `lo` on Linux). A quiet interval can produce a valid zero rate. With steady loopback traffic, compare against byte counter deltas from `netstat -ibn` on macOS or `/proc/net/dev` on Linux.

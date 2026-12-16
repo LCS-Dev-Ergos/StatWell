@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/cpu.cpp
+ * @file tests/core/cpu.cpp
  * @brief Verifies CPU percentage calculations, baseline handling and procfs parsing.
  */
 //===------------------------------------------------------------------------------------------===//

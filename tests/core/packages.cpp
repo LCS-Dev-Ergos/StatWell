@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/packages.cpp
+ * @file tests/core/packages.cpp
  * @brief Verifies Homebrew and Pacman output and exit handling with fixture commands.
  */
 //===------------------------------------------------------------------------------------------===//

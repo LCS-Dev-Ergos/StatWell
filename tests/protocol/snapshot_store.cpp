@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/snapshot_store.cpp
+ * @file tests/protocol/snapshot_store.cpp
  * @brief Verifies snapshot leases, atomic publication and runtime trust checks.
  */
 //===------------------------------------------------------------------------------------------===//

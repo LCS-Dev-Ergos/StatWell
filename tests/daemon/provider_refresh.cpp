@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/provider_refresh.cpp
+ * @file tests/daemon/provider_refresh.cpp
  * @brief Verifies refresh file lifecycle, daemon instance matching and coalescing.
  */
 //===------------------------------------------------------------------------------------------===//

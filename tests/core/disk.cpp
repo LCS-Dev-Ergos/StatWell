@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/disk.cpp
+ * @file tests/core/disk.cpp
  * @brief Verifies path validation and filesystem capacity against native readings.
  */
 //===------------------------------------------------------------------------------------------===//

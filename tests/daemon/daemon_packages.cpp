@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/daemon_packages.cpp
+ * @file tests/daemon/daemon_packages.cpp
  * @brief Verifies provider scheduling, snapshot updates and shutdown cancellation.
  */
 //===------------------------------------------------------------------------------------------===//

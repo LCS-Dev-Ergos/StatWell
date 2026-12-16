@@ -1,6 +1,6 @@
 //===------------------------------------------------------------------------------------------===//
 /**
- * @file tests/memory.cpp
+ * @file tests/core/memory.cpp
  * @brief Verifies macOS and Linux memory calculations and pressure classification.
  */
 //===------------------------------------------------------------------------------------------===//
