@@ -56,6 +56,18 @@ For a separate build without tests or Python, use `cmake -S . -B builds/minimal 
 
 The optional [Makefile](../Makefile) runs the same presets. Use `make configure` to generate the Debug compilation database, `make` to configure and build, or `make test` to build and run the suite. Set `PROFILE` to any preset in the table, for example `make test PROFILE=asan-ubsan`.
 
+Use `make help` for the target list. The following shortcuts work from the checkout root.
+
+| Command | Effect |
+| --- | --- |
+| `make compdb` | Configure and link the selected compilation database at the root. Replaces an existing symlink and refuses to overwrite a regular file. |
+| `make run ARGS="--metric memory --format kv"` | Build and run `statwell sample`. The default selects load. Python splits quoted arguments without invoking a shell. |
+| `make format-check` | Check all C++ sources and headers with the pinned formatter. |
+| `make format` | Apply that formatter in place to the same files. |
+| `make tidy` | Build the selected profile, test header filtering and analyze every translation unit. |
+| `make nix-build` | Build the [Nix package](Nix.md) without a result symlink. |
+| `make clean` | Clean the configured profile's build outputs. Keep its configuration and all other profiles. |
+
 `make check` always runs the [full Debug check](#run-the-full-check) used by CI, regardless of `PROFILE`.
 
 ## Work in VS Code

@@ -1,15 +1,38 @@
 #!/bin/sh
 set -eu
-format_version=$(cat tools/clang-format.version)
-case "$(clang-format --version)" in
-  *"version $format_version") ;;
-  *) echo "Use clang-format $format_version to check this checkout." >&2; exit 1 ;;
+
+format_sources() {
+  version=$(cat tools/clang-format.version)
+  case "$(clang-format --version)" in
+    *"version $version") ;;
+    *) echo "Use clang-format $version to check this checkout." >&2; exit 1 ;;
+  esac
+  find include/statwell src tests -type f \( -name '*.hpp' -o -name '*.cpp' \) \
+    -exec clang-format "$@" {} +
+}
+
+analyze_sources() {
+  python3 tests/tooling/tidy_headers.py
+  find src tests -type f -name '*.cpp' -exec ./scripts/tidy -p "builds/$1" {} +
+}
+
+case "$#" in
+  0) ;;
+  1)
+    case "$1" in
+      format) format_sources -i; exit ;;
+      format-check) format_sources --dry-run --Werror; exit ;;
+    esac ;;
+  2) if [ "$1" = tidy ]; then analyze_sources "$2"; exit; fi ;;
 esac
+if [ "$#" -ne 0 ]; then
+  echo 'Usage: scripts/check [format|format-check|tidy PROFILE]' >&2
+  exit 2
+fi
+
+format_sources --dry-run --Werror
 cmake --preset debug
 cmake --build --preset debug
-find include/statwell src tests -type f \( -name '*.hpp' -o -name '*.cpp' \) \
-  -exec clang-format --dry-run --Werror {} +
-python3 tests/tooling/tidy_headers.py
-find src tests -type f -name '*.cpp' -exec ./scripts/tidy -p builds/debug {} +
+analyze_sources debug
 ctest --preset debug
 python3 tests/install/installed_package.py builds/debug
