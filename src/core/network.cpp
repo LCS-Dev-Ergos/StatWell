@@ -99,8 +99,8 @@ Result<NetworkCounters> read_native_counters(std::string_view interface_name) no
     return std::unexpected(unavailable);
   }
 
-  const std::unique_ptr<std::FILE, decltype(&std::fclose)> file(std::fopen("/proc/net/dev", "r"),
-                                                                &std::fclose);
+  const std::unique_ptr<std::FILE, int (*)(std::FILE*)> file(std::fopen("/proc/net/dev", "r"),
+                                                             &std::fclose);
   if (!file) {
     return std::unexpected(ProbeError{ErrorCode::system_failure, errno});
   }

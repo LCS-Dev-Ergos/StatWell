@@ -137,8 +137,8 @@ Result<CpuTicks> read_cpu_ticks() noexcept {
   }
   return aggregate;
 #elif defined(__linux__)
-  const std::unique_ptr<std::FILE, decltype(&std::fclose)> file(std::fopen("/proc/stat", "r"),
-                                                                &std::fclose);
+  const std::unique_ptr<std::FILE, int (*)(std::FILE*)> file(std::fopen("/proc/stat", "r"),
+                                                             &std::fclose);
   if (!file) {
     return std::unexpected(ProbeError{ErrorCode::system_failure, errno});
   }
