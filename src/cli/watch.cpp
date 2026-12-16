@@ -12,18 +12,21 @@
 #include "watch/sketchybar_mach.hpp"
 #include "watch/watch_state.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <set>
 #include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace statwell {
 namespace {
-constexpr std::string_view usage =
-    "Usage: statwell watch --metric NAME --event NAME [--runtime-dir PATH]\n";
+constexpr std::string_view usage = "Usage: statwell watch --metric NAME --event NAME [--metric "
+                                   "NAME --event NAME ...] [--runtime-dir PATH]\n";
 
 int invalid_arguments() {
   std::cerr << "statwell: invalid watch arguments (see --help)\n";
@@ -37,7 +40,7 @@ std::int64_t unix_ms() noexcept {
       .count();
 }
 
-int run_watch(std::string_view runtime_directory, const WatchSelection& selection) {
+int run_watch(std::string_view runtime_directory, const std::vector<WatchSelection>& selections) {
   const char* configured_bar = std::getenv("BAR_NAME");
   const std::string_view bar = configured_bar != nullptr ? configured_bar : "sketchybar";
   if (!watch::valid_name(bar)) {
@@ -47,7 +50,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
   watch::SketchyBarSender sender(bar);
   SnapshotReader reader;
   watch::DeliveryState delivery;
-  const auto registration = watch::registration_arguments(selection.event);
+  std::set<std::string_view> missing;
   std::string last_diagnostic;
   const auto report = [&last_diagnostic](std::string_view message) {
     if (last_diagnostic != message) {
@@ -59,7 +62,9 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
   for (;;) {
     const auto now = watch::DeliveryState::Clock::now();
     if (delivery.registration_due(now)) {
-      if (!sender.send(registration)) {
+      if (!std::ranges::all_of(selections, [&](const auto& selection) {
+            return sender.send(watch::registration_arguments(selection.event));
+          })) {
         report("Mach service unavailable; reconnecting");
         std::this_thread::sleep_for(delivery.disconnected());
         continue;
@@ -81,25 +86,45 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
       continue;
     }
 
-    auto event = watch::project_event(*cached, selection, unix_ms());
-    if (!event) {
-      report("selected metric absent; waiting for publication");
-      std::this_thread::sleep_for(std::chrono::seconds{2});
-      continue;
-    }
-    if (delivery.trigger_due(event->identity)) {
-      if (!sender.send(event->arguments)) {
-        report("Mach delivery failed; reconnecting");
-        std::this_thread::sleep_for(delivery.disconnected());
+    const auto timestamp = unix_ms();
+    bool sent = false;
+    bool failed = false;
+    for (const auto& selection : selections) {
+      auto event = watch::project_event(*cached, selection, timestamp);
+      if (!event) {
+        if (missing.insert(selection.metric).second) {
+          std::cerr << "statwell watch: selected metric absent; waiting for publication ("
+                    << selection.metric << ")\n";
+        }
         continue;
       }
-      delivery.delivered(std::move(event->identity));
-      if (!last_diagnostic.empty()) {
-        std::cerr << "statwell watch: delivery recovered\n";
-        last_diagnostic.clear();
+      if (missing.erase(selection.metric) != 0) {
+        std::cerr << "statwell watch: metric available (" << selection.metric << ")\n";
       }
+      if (!delivery.trigger_due(selection.event, event->identity)) {
+        continue;
+      }
+      if (!sender.send(event->arguments)) {
+        failed = true;
+        break;
+      }
+      delivery.delivered(selection.event, std::move(event->identity));
+      sent = true;
     }
-    std::this_thread::sleep_for(std::chrono::milliseconds{200});
+    if (failed) {
+      report("Mach delivery failed; reconnecting");
+      std::this_thread::sleep_for(delivery.disconnected());
+      continue;
+    }
+    if (sent) {
+      delivery.completed();
+    }
+    if (!last_diagnostic.empty() && sent) {
+      std::cerr << "statwell watch: delivery recovered\n";
+      last_diagnostic.clear();
+    }
+    std::this_thread::sleep_for(missing.size() < selections.size() ? std::chrono::milliseconds{200}
+                                                                   : std::chrono::seconds{2});
   }
 }
 #endif
@@ -107,6 +132,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
 
 int cli::run_watch_command(int argc, char** argv) {
   std::string runtime_directory;
+  std::vector<WatchSelection> selections;
   WatchSelection selection;
   for (int index = 2; index < argc; ++index) {
     const std::string_view option = argv[index];
@@ -120,15 +146,25 @@ int cli::run_watch_command(int argc, char** argv) {
     const std::string_view value = argv[index];
     if (option == "--runtime-dir" && !value.empty()) {
       runtime_directory = value;
-    } else if (option == "--metric") {
+    } else if (option == "--metric" && !value.empty() && selection.metric.empty()) {
       selection.metric = value;
-    } else if (option == "--event") {
+    } else if (option == "--event" && !value.empty() && selection.event.empty()) {
       selection.event = value;
     } else {
       return invalid_arguments();
     }
+    if (!selection.metric.empty() && !selection.event.empty()) {
+      if (!watch::valid_selection(selection) ||
+          std::ranges::any_of(selections, [&](const auto& prior) {
+            return prior.metric == selection.metric || prior.event == selection.event;
+          })) {
+        return invalid_arguments();
+      }
+      selections.push_back(selection);
+      selection = {};
+    }
   }
-  if (!watch::valid_selection(selection)) {
+  if (selections.empty() || !selection.metric.empty() || !selection.event.empty()) {
     return invalid_arguments();
   }
   if (runtime_directory.empty()) {
@@ -140,7 +176,7 @@ int cli::run_watch_command(int argc, char** argv) {
     return 2;
   }
 #if defined(__APPLE__)
-  return run_watch(runtime_directory, selection);
+  return run_watch(runtime_directory, selections);
 #else
   std::cerr << "statwell: SketchyBar Mach watch is available on macOS only\n";
   return 2;

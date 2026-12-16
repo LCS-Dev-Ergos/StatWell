@@ -1,9 +1,7 @@
 # SketchyBar Integration
 
-On macOS, `statwell watch` forwards one metric from a running StatWell daemon to
-a custom SketchyBar event. It reads only the active cache and waits for the
-daemon to publish the selected metric. Run one watcher per metric and use a
-distinct event name for each feed to the bar. See the
+On macOS, `statwell watch` forwards one or more metrics from the active daemon
+cache to distinct SketchyBar events. See the
 [build instructions](../README.md#build-and-take-a-sample).
 
 ## Display CPU Usage
@@ -59,6 +57,25 @@ Select the filesystem or network interface on the daemon with `--disk-path` or
 `--interface`. To watch `homebrew` or `pacman`, enable it with `--provider` on the
 daemon. See [Package Providers](Package-Providers.md).
 
+## Watch Several Metrics
+
+Repeat the metric and event pair to share one process, one cache read per poll
+and one connection to the bar. Each pair must have a unique metric and a unique
+event name. Incomplete pairs and repeated names exit with status 2.
+
+```sh
+./builds/debug/statwell watch \
+  --metric cpu --event statwell_cpu \
+  --metric network --event statwell_network \
+  --metric battery --event statwell_battery \
+  --metric homebrew --event statwell_homebrew
+```
+
+All events in a poll use the same snapshot and clock reading. Each event tracks
+changes independently. A missing provider leaves the other feeds active.
+After a connection failure, the watcher registers all events again and replays
+the available metrics. Subscribers may receive duplicates after a partial send.
+
 ## Event Fields
 
 SketchyBar receives registration arguments `--add event NAME` and trigger
@@ -97,7 +114,7 @@ should handle repeated records idempotently.
 While connected, watch checks the publication every 200 ms. Each poll checks the
 lease and file permissions and reads the snapshot. When its bytes are unchanged,
 watch reuses the decoded snapshot and still evaluates freshness. If the publication is
-missing or invalid, or lacks the selected metric, it checks again after 2 seconds.
+missing or invalid, or lacks all selected metrics, it checks again after 2 seconds.
 
 Compute age from the value timestamp and the current Unix time. With a
 millisecond clock, a value is fresh when it exists and its age is nonnegative

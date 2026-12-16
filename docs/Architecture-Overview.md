@@ -23,7 +23,7 @@ flowchart TD
 | `sample` | The calling process measures the selected metrics. CPU and network share the interval between reads. | A JSON or KV batch with one result per selected metric. |
 | Direct `snapshot` | When no active publication exists, the reader can collect a complete snapshot itself. | A new instance with per-metric timestamps and freshness limits. |
 | `daemon` → `snapshot --cached-only` | One publisher holds the runtime lease and updates metrics as they become due. | The validated publication, or a cache miss. The reader never runs probes. |
-| `daemon` → `watch` | The watcher reads the publication and projects one metric into a [SketchyBar event](SketchyBar-Integration.md). | Change notifications on macOS, with periodic replay. |
+| `daemon` → `watch` | The watcher reads the publication and projects each selected metric into a [SketchyBar event](SketchyBar-Integration.md). | Change notifications on macOS, with periodic replay. |
 
 The distinction matters on failure. A sample reports the error for that invocation. A publisher can keep a previous value while reporting a newer failed attempt. Clients that need a usable value must also check its age. An active publisher can stall.
 

@@ -11,6 +11,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -64,14 +65,17 @@ public:
   /// Schedule registration in 30 seconds and allow the current value to replay.
   void registered(Clock::time_point now) noexcept;
   /// Compare instance, metric sequence, freshness and refresh state with the last delivery.
-  [[nodiscard]] bool trigger_due(const EventIdentity& identity) const noexcept;
-  /// Remember a successful send and reset the retry delay.
-  void delivered(EventIdentity identity);
+  [[nodiscard]] bool trigger_due(std::string_view event,
+                                 const EventIdentity& identity) const noexcept;
+  /// Remember a successful send for this event only.
+  void delivered(std::string_view event, EventIdentity identity);
+  /// Reset the reconnect delay after all due events have been sent.
+  void completed() noexcept;
   /// Forget the connection and return the delay before retrying, capped at 30 seconds.
   [[nodiscard]] std::chrono::seconds disconnected() noexcept;
 
 private:
-  std::optional<EventIdentity> delivered_;
+  std::map<std::string, EventIdentity, std::less<>> delivered_;
   Clock::time_point next_registration_{Clock::time_point::min()};
   std::chrono::seconds reconnect_delay_{1};
 };

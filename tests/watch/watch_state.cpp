@@ -109,17 +109,27 @@ void test_delivery_and_payload() {
   const EventIdentity identity{"fixture", 1, Freshness::current, false};
   expect(delivery.registration_due(start), "Register on startup");
   delivery.registered(start);
-  expect(delivery.trigger_due(identity), "Send first value");
-  delivery.delivered(identity);
-  expect(!delivery.trigger_due(identity), "Suppress an unchanged value");
+  expect(delivery.trigger_due("cpu", identity), "Send first value");
+  delivery.delivered("cpu", identity);
+  expect(!delivery.trigger_due("cpu", identity), "Suppress an unchanged value");
+  expect(delivery.trigger_due("load", identity),
+         "Equal identities on different events are independent");
+  delivery.delivered("load", identity);
+  expect(!delivery.trigger_due("load", identity), "Suppress the second unchanged value");
   expect(!delivery.registration_due(start + 29s) && delivery.registration_due(start + 30s),
          "Re-register every 30 seconds for late subscribers");
   delivery.registered(start + 30s);
-  expect(delivery.trigger_due(identity), "Registration replays an unchanged value");
+  expect(delivery.trigger_due("cpu", identity), "Registration replays an unchanged value");
   for (const auto delay : {1s, 2s, 4s, 8s, 16s, 30s, 30s}) {
+    delivery.registered(start);
+    delivery.delivered("cpu", identity);
     expect(delivery.disconnected() == delay, "Reconnect delay doubles and caps at 30 seconds");
+    expect(delivery.registration_due(start) && delivery.trigger_due("cpu", identity) &&
+               delivery.trigger_due("load", identity),
+           "Failure on the second send requires replay of the entire batch");
   }
-  delivery.delivered(identity);
+  delivery.delivered("cpu", identity);
+  delivery.completed();
   expect(delivery.disconnected() == 1s, "A delivered event resets the retry delay");
 
   const auto registration = statwell::watch::registration_arguments("test");

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Watch several SketchyBar events in one process by repeating `--metric NAME --event NAME`. All feeds share one snapshot read per poll and reuse the decoded data while the bytes remain unchanged.
+
+### Changed
+
+- Each `watch` pair requires a distinct metric and event name. Version 0.1.0 used the last value of each repeated option. Incomplete pairs and duplicate names now exit with status 2.
+
 ## 0.1.0 - 2026-12-16
 
 ### Added

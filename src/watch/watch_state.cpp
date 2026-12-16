@@ -110,22 +110,25 @@ bool DeliveryState::registration_due(Clock::time_point now) const noexcept {
 }
 
 void DeliveryState::registered(Clock::time_point now) noexcept {
-  delivered_.reset();
+  delivered_.clear();
   next_registration_ = now + std::chrono::seconds{30};
 }
 
-bool DeliveryState::trigger_due(const EventIdentity& identity) const noexcept {
-  return delivered_ != identity;
+bool DeliveryState::trigger_due(std::string_view event,
+                                const EventIdentity& identity) const noexcept {
+  const auto previous = delivered_.find(event);
+  return previous == delivered_.end() || previous->second != identity;
 }
 
-void DeliveryState::delivered(EventIdentity identity) {
-  delivered_ = std::move(identity);
-  reconnect_delay_ = std::chrono::seconds{1};
+void DeliveryState::delivered(std::string_view event, EventIdentity identity) {
+  delivered_.insert_or_assign(std::string(event), std::move(identity));
 }
+
+void DeliveryState::completed() noexcept { reconnect_delay_ = std::chrono::seconds{1}; }
 
 std::chrono::seconds DeliveryState::disconnected() noexcept {
   next_registration_ = Clock::time_point::min();
-  delivered_.reset();
+  delivered_.clear();
   const auto delay = reconnect_delay_;
   reconnect_delay_ = std::min(reconnect_delay_ * 2, std::chrono::seconds{30});
   return delay;

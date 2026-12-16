@@ -47,7 +47,7 @@ Use the [Nix flake](docs/Nix.md) for a packaged installation or a development sh
 | Read a complete document | [`snapshot`](docs/Snapshot-Protocol.md) | Uses the active publication or samples directly when none exists. Add `--cached-only` to prevent direct sampling. |
 | Share readings across clients | [`daemon`](docs/Snapshot-Protocol.md) | Runs in the foreground and publishes each metric on its own schedule. |
 | Request a package check | [`refresh`](docs/Package-Providers.md) | Queues work for a provider enabled by the running daemon. |
-| Send metric changes to a bar | [`watch`](docs/SketchyBar-Integration.md) | On macOS, forwards one published metric to SketchyBar. |
+| Send metric changes to a bar | [`watch`](docs/SketchyBar-Integration.md) | On macOS, forwards one or more published metrics to SketchyBar. |
 
 Use `./builds/debug/statwell --help` for option syntax. For the C++ API and build targets, see the [architecture overview](docs/Architecture-Overview.md).
 

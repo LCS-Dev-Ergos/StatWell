@@ -58,10 +58,10 @@ class ReceiverMessages:
         raise AssertionError("Expected Mach message was not received")
 
 
-def event_fields(line: str) -> dict[str, str]:
+def event_fields(line: str, name: str = "test_event") -> dict[str, str]:
     """Decode a test event or return an empty mapping for unrelated messages."""
     tokens = line.split("|")
-    if tokens[:2] != ["--trigger", "test_event"] or tokens[-2:] != ["", ""]:
+    if tokens[:2] != ["--trigger", name] or tokens[-2:] != ["", ""]:
         return {}
     return dict(token.split("=", 1) for token in tokens[2:-2])
 
@@ -133,6 +133,10 @@ def main() -> int:
         ["--metric", "bad", "--event", "test"],
         ["--metric", "load", "--event", "--trigger"],
         [*command[2:], "--runtime-dir", ""],
+        [*command[2:], "--metric", "load"],
+        [*command[2:], "--metric", "cpu", "--event", "other"],
+        [*command[2:], "--metric", "load", "--event", "test_event"],
+        ["--metric", "cpu", "--metric", "load", "--event", "a", "--event", "b"],
     ):
         invalid = subprocess.run(
             [binary, "watch", *options], env=isolated, capture_output=True, timeout=3
@@ -174,6 +178,9 @@ def main() -> int:
         runtime = Path(directory) / "runtime"
         daemon_command = [binary, "daemon", "--runtime-dir", str(runtime)]
         command.extend(["--runtime-dir", str(runtime)])
+        # An absent provider must not block either system metric.
+        command.extend(["--metric", "pacman", "--event", "missing_event"])
+        command.extend(["--metric", "load", "--event", "load_event"])
         with process(daemon_command, stdout=subprocess.DEVNULL) as daemon:
             snapshot = wait_snapshot(runtime, daemon)
             with process(command, env=isolated, stdout=subprocess.DEVNULL) as watcher:
@@ -184,6 +191,8 @@ def main() -> int:
                         messages = ReceiverMessages(receiver)
                         messages.wait(lambda message: message == "READY")
                         messages.wait(lambda message: message == "--add|event|test_event||")
+                        messages.wait(lambda message: message == "--add|event|missing_event||")
+                        messages.wait(lambda message: message == "--add|event|load_event||")
                         event = event_fields(
                             messages.wait(
                                 lambda message: event_fields(message).get("status") == "ok"
@@ -193,6 +202,13 @@ def main() -> int:
                         assert int(event["sequence"]) >= snapshot["metrics"]["cpu"]["sequence"]
                         assert event["refreshing"] == "false"
                         assert 0 <= float(event["total_percent"]) <= 100
+                        load = event_fields(
+                            messages.wait(lambda line: bool(event_fields(line, "load_event"))),
+                            "load_event",
+                        )
+                        assert load["instance_id"] == event["instance_id"]
+                        assert load["captured_at_unix_ms"] == event["captured_at_unix_ms"]
+                        assert float(load["one_minute"]) >= 0
                 assert watcher.poll() is None, "Watcher exited during receiver recovery"
 
     return 0
