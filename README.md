@@ -74,7 +74,9 @@ CPU and network share one interval between counter reads. The default is 200 ms.
 
 ## Read the Result
 
-**Check each metric's status.** A sample exits with 0 if at least one selected metric succeeds and output is written. For example, a load reading can succeed even when a disk path is invalid. Exit 1 indicates that all readings failed or the command could not complete, including an output failure. `--help` and `--version` also return 1 when their output cannot be written. Invalid arguments return 2.
+**Check each metric's status.** A sample exits with 0 if at least one selected metric succeeds and output is written. For example, a load reading can succeed even when a disk path is invalid. Exit 1 indicates that all readings failed or the command could not complete, including a reported write error. This also applies to `--help` and `--version`. Invalid arguments return 2.
+
+When a pipeline reader closes early, the default `SIGPIPE` action can terminate StatWell before it reports a write error. If the process inherits an ignored `SIGPIPE`, a failed write returns 1 with a diagnostic on stderr.
 
 JSON places each metric's fields directly under `metrics.NAME`. A failure carries `status: "error"`, an `error` category and a `native_code`. Zero means no native diagnostic was supplied.
 

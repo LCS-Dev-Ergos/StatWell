@@ -106,6 +106,8 @@ The leaf must be a real directory owned by the effective user with mode `0700`. 
 
 Readers use the active lease to distinguish a publication from an abandoned file. Missing directories, inactive leases and missing publications are cache misses. An unsafe runtime path or invalid active cache is an error in both reader modes. Readers validate arguments before accessing the cache. Valid `--disk-path`, `--interface`, `--provider` and `--cadence` choices apply only when the reader samples directly.
 
+A closed pipe can terminate the writer by signal before it returns an exit status. See [output handling](../README.md#read-the-result).
+
 | Command | Exit Status | Meaning |
 | --- | ---: | --- |
 | `snapshot` | 0 | A full document was written, including any per-metric errors. |
