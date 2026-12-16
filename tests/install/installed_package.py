@@ -65,9 +65,10 @@ def main() -> int:
         )
         check_service(root, stage, source)
         stage.rename(prefix)
-        (license_file,) = prefix.rglob("licenses/StatWell/LICENSE")
-        if license_file.read_bytes() != (source / "LICENSE").read_bytes():
-            raise RuntimeError("Installed license differs from the source license")
+        (licenses,) = prefix.rglob("licenses/StatWell")
+        for name in ("LICENSE", "Third-Party-Notices.txt"):
+            if (licenses / name).read_bytes() != (source / name).read_bytes():
+                raise RuntimeError(f"Installed {name} differs from the source file")
         (config,) = prefix.rglob("StatWellConfig.cmake")
         run(
             "cmake",

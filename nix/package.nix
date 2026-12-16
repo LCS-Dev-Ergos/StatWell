@@ -13,6 +13,7 @@ stdenv.mkDerivation (finalAttrs: {
     fileset = lib.fileset.unions [
       ../CMakeLists.txt
       ../LICENSE
+      ../Third-Party-Notices.txt
       ../assets/brand/statwell.icns
       ../cmake
       ../include
@@ -36,6 +37,7 @@ stdenv.mkDerivation (finalAttrs: {
     runHook preInstallCheck
     test "$("$out/bin/statwell" --version)" = "statwell ${finalAttrs.version}"
     test -f "$out/lib/cmake/StatWell/StatWellConfig.cmake"
+    cmp "$src/Third-Party-Notices.txt" "$out/share/licenses/StatWell/Third-Party-Notices.txt"
     runHook postInstallCheck
   '';
 

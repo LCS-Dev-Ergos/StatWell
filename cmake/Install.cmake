@@ -5,7 +5,8 @@ install(TARGETS statwell statwell_core EXPORT StatWellTargets
   RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   FILE_SET HEADERS DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
-install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/StatWell")
+install(FILES LICENSE Third-Party-Notices.txt
+  DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/StatWell")
 
 set(statwell_package_dir "${CMAKE_INSTALL_LIBDIR}/cmake/StatWell")
 install(EXPORT StatWellTargets NAMESPACE StatWell:: DESTINATION "${statwell_package_dir}")
