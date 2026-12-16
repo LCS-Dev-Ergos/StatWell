@@ -25,10 +25,10 @@
 #include <sys/socket.h>
 #include <sys/sysctl.h>
 #elif defined(__linux__)
+#include "network_linux.hpp"
+
 #include <cstdio>
-#include <ifaddrs.h>
 #include <memory>
-#include <sys/socket.h>
 #endif
 
 namespace statwell {
@@ -87,15 +87,7 @@ Result<NetworkCounters> read_native_counters(std::string_view interface_name) no
     return std::unexpected(ProbeError{ErrorCode::system_failure, errno});
   }
   const std::unique_ptr<ifaddrs, decltype(&freeifaddrs)> interfaces(raw, freeifaddrs);
-  bool up = false;
-  for (const auto* entry = interfaces.get(); entry != nullptr; entry = entry->ifa_next) {
-    if (entry->ifa_name != nullptr && entry->ifa_addr != nullptr &&
-        entry->ifa_addr->sa_family == AF_PACKET && interface_name == entry->ifa_name) {
-      up = (entry->ifa_flags & IFF_UP) != 0;
-      break;
-    }
-  }
-  if (!up) {
+  if (!detail::interface_is_up(interfaces.get(), interface_name)) {
     return std::unexpected(unavailable);
   }
 

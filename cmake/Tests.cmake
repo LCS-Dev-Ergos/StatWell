@@ -25,6 +25,7 @@ foreach(metric battery cpu disk memory network)
   add_test(NAME ${metric}_contract COMMAND ${metric}_test)
   statwell_cli_test(cli sample_${metric})
 endforeach()
+target_include_directories(network_test PRIVATE src)
 
 statwell_test_executable(packages_test core/packages StatWell::statwell_core)
 add_test(NAME pacman_provider COMMAND packages_test pacman)

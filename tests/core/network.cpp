@@ -7,6 +7,10 @@
 
 #include "statwell/network.hpp"
 
+#if defined(__linux__)
+#include "core/network_linux.hpp"
+#endif
+
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
@@ -122,6 +126,22 @@ void check_proc_parser() {
          "Unexpected extra tokens invalidate a matching row");
 }
 
+#if defined(__linux__)
+void check_addressless_interface() {
+  char name[] = "tunnel0";
+  ifaddrs tunnel{};
+  tunnel.ifa_name = name;
+  tunnel.ifa_flags = IFF_UP;
+  ifaddrs unnamed{};
+  unnamed.ifa_next = &tunnel;
+  using statwell::detail::interface_is_up;
+  expect(interface_is_up(&unnamed, name), "An active tunnel needs no link address");
+  expect(!interface_is_up(&unnamed, "missing"), "A missing interface is unavailable");
+  tunnel.ifa_flags = 0;
+  expect(!interface_is_up(&unnamed, name), "An inactive tunnel is unavailable");
+}
+#endif
+
 void check_native_counters() {
   expect(has_error(statwell::read_network_counters(""), ErrorCode::invalid_input),
          "An empty interface name is invalid");
@@ -137,21 +157,26 @@ void check_native_counters() {
   ifaddrs* raw = nullptr;
   expect(getifaddrs(&raw) == 0, "The host can enumerate its interfaces");
   const std::unique_ptr<ifaddrs, decltype(&freeifaddrs)> interfaces(raw, freeifaddrs);
-#if defined(__APPLE__)
-  constexpr auto link_family = AF_LINK;
-#elif defined(__linux__)
-  constexpr auto link_family = AF_PACKET;
-#endif
   unsigned int highest_index = 0;
   std::string_view highest_name;
   for (const auto* entry = interfaces.get(); entry != nullptr; entry = entry->ifa_next) {
-    if (entry->ifa_addr != nullptr && entry->ifa_name != nullptr &&
-        entry->ifa_addr->sa_family == link_family && (entry->ifa_flags & IFF_UP) != 0) {
-      const auto index = if_nametoindex(entry->ifa_name);
-      if (index > highest_index) {
-        highest_index = index;
-        highest_name = entry->ifa_name;
-      }
+    if (entry->ifa_name == nullptr || (entry->ifa_flags & IFF_UP) == 0) {
+      continue;
+    }
+#if defined(__APPLE__)
+    if (entry->ifa_addr == nullptr || entry->ifa_addr->sa_family != AF_LINK) {
+      continue;
+    }
+#elif defined(__linux__)
+    if (entry->ifa_addr == nullptr) {
+      expect(statwell::read_network_counters(entry->ifa_name).has_value(),
+             "An active interface without a link address still exposes byte counters");
+    }
+#endif
+    const auto index = if_nametoindex(entry->ifa_name);
+    if (index > highest_index) {
+      highest_index = index;
+      highest_name = entry->ifa_name;
     }
   }
   expect(highest_index != 0, "The host has an active interface");
@@ -164,6 +189,9 @@ int main() try {
   check_rates();
   check_probe_state();
   check_proc_parser();
+#if defined(__linux__)
+  check_addressless_interface();
+#endif
   check_native_counters();
 } catch (const std::exception& error) {
   std::cerr << error.what() << '\n';
