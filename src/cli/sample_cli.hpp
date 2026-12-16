@@ -32,6 +32,8 @@ struct DurationRange {
 
 /// Print the shared command synopsis and option descriptions.
 void write_usage(std::ostream& out);
+/// Flush stdout after writing the named content. Return 0, or 1 after reporting a failure.
+[[nodiscard]] int finish_output(std::string_view content);
 /// Execute a sample request using borrowed process arguments and return its exit status.
 int run_sample_cli(int argc, char** argv);
 } // namespace statwell::cli

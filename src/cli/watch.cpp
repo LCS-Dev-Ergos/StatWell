@@ -8,6 +8,7 @@
 #include "watch.hpp"
 
 #include "protocol/snapshot_store.hpp"
+#include "sample_cli.hpp"
 #include "watch/sketchybar_mach.hpp"
 #include "watch/watch_state.hpp"
 
@@ -110,7 +111,7 @@ int cli::run_watch_command(int argc, char** argv) {
     const std::string_view option = argv[index];
     if (option == "--help" || option == "-h") {
       std::cout << usage;
-      return 0;
+      return finish_output("help");
     }
     if (++index == argc) {
       return invalid_arguments();

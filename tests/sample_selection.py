@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -69,6 +70,18 @@ class SampleSelection(unittest.TestCase):
                 result = self.invoke(*args)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertRegex(result.stdout, r"^statwell \d+\.\d+\.\d+\n$")
+
+    def test_informational_output_failure(self):
+        commands = [(("--version",), b"version"), (("sample", "--version"), b"version")]
+        commands += [((name, "--help"), b"help")
+                     for name in ("sample", "snapshot", "daemon", "refresh", "watch")]
+        for args, content in [*commands, (("--help",), b"help"), (("-h",), b"help")]:
+            with self.subTest(args=args), open(os.devnull, "rb") as read_only:
+                result = subprocess.run(
+                    [BINARY, *args], stdout=read_only, stderr=subprocess.PIPE, timeout=5
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertEqual(result.stderr, b"statwell: cannot write " + content + b"\n")
 
 
 if __name__ == "__main__":

@@ -147,6 +147,14 @@ void write_usage(std::ostream& out) {
          "  --package-timeout-ms N     Per-provider deadline, 100 to 60000 ms (default: 10000).\n";
 }
 
+int finish_output(std::string_view content) {
+  if (std::cout.flush()) {
+    return 0;
+  }
+  std::cerr << "statwell: cannot write " << content << '\n';
+  return 1;
+}
+
 int run_sample_cli(int argc, char** argv) {
   SampleOptions options;
   PackageOptions package_options;
@@ -160,11 +168,11 @@ int run_sample_cli(int argc, char** argv) {
     const std::string_view option = argv[index++];
     if (option == "--help" || option == "-h") {
       write_usage(std::cout);
-      return 0;
+      return finish_output("help");
     }
     if (option == "--version") {
       std::cout << "statwell " STATWELL_VERSION "\n";
-      return 0;
+      return finish_output("version");
     }
     if (index == argc) {
       return invalid_arguments();
@@ -234,9 +242,8 @@ int run_sample_cli(int argc, char** argv) {
   } else {
     write_json(std::cout, batch, packages);
   }
-  if (!std::cout.flush()) {
-    std::cerr << "statwell: cannot write sample\n";
-    return 1;
+  if (const int status = finish_output("sample"); status != 0) {
+    return status;
   }
   const auto successful = [](const auto& reading) { return reading.value.has_value(); };
   const bool package_success = (packages.homebrew && packages.homebrew->has_value()) ||

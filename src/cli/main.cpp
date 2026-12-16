@@ -39,7 +39,7 @@ int run_service(int argc, char** argv, bool daemon) {
     const std::string_view option = argv[index++];
     if (option == "--help" || option == "-h") {
       statwell::cli::write_usage(std::cout);
-      return 0;
+      return statwell::cli::finish_output("help");
     }
     if (!daemon && option == "--cached-only") {
       cached_only = true;
@@ -133,11 +133,7 @@ int run_service(int argc, char** argv, bool daemon) {
     options.selected.fill(true);
     std::cout << statwell::cli::direct_snapshot(options, cadences, packages);
   }
-  if (!std::cout.flush()) {
-    std::cerr << "statwell: cannot write snapshot\n";
-    return 1;
-  }
-  return 0;
+  return statwell::cli::finish_output("snapshot");
 }
 int run_refresh(int argc, char** argv) {
   std::optional<statwell::PackageProvider> provider;
@@ -147,7 +143,7 @@ int run_refresh(int argc, char** argv) {
     const std::string_view option = argv[index++];
     if (option == "--help" || option == "-h") {
       statwell::cli::write_usage(std::cout);
-      return 0;
+      return statwell::cli::finish_output("help");
     }
     if (index == argc) {
       return invalid_arguments();
@@ -196,7 +192,7 @@ int main(int argc, char** argv) try {
 
   if (argc == 2 && (std::string_view(argv[1]) == "--help" || std::string_view(argv[1]) == "-h")) {
     statwell::cli::write_usage(std::cout);
-    return 0;
+    return statwell::cli::finish_output("help");
   }
   return statwell::cli::run_sample_cli(argc, argv);
 } catch (const std::exception&) {
