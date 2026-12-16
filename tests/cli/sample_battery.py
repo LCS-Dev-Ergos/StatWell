@@ -1,24 +1,24 @@
 """Check battery sampling on hosts with and without a built-in battery."""
 
 import json
+import platform
 import subprocess
 import sys
 import unittest
+from contextlib import suppress
 from pathlib import Path
 
 
 def has_internal_battery() -> bool:
     """Detect a present system battery independently of StatWell."""
-    if sys.platform == "darwin":
+    if platform.system() == "Darwin":
         sources = subprocess.check_output(["/usr/bin/pmset", "-g", "batt"], text=True)
         return "InternalBattery-" in sources
     for supply in Path("/sys/class/power_supply").glob("*"):
         attributes = {}
         for name in ("type", "scope", "present"):
-            try:
+            with suppress(FileNotFoundError):
                 attributes[name] = (supply / name).read_text(encoding="ascii").strip()
-            except FileNotFoundError:
-                continue
         if (
             attributes.get("type") == "Battery"
             and attributes.get("scope") != "Device"

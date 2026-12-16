@@ -1,0 +1,23 @@
+[tool.ruff]
+target-version = "py39"
+line-length = 100
+extend-exclude = ["build", "builds", "project"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "SIM", "PT", "PTH", "RET", "PERF", "TC", "RUF",
+    "D100", "D101", "D102", "D103", "D105", "D107",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# CTest runs standard-library unittest suites without a pytest dependency.
+"tests/**/*.py" = ["PT009", "PT027"]
+
+[tool.mypy]
+files = ["tests", "tools"]
+exclude = '^(build|builds|project)/'
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+no_implicit_optional = true

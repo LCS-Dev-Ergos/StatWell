@@ -22,20 +22,28 @@ class DaemonLifecycle(unittest.TestCase):
 
     def start(self, *args: str) -> subprocess.Popen[bytes]:
         """Launch the publisher and register cleanup in case an assertion fails."""
-        proc = subprocess.Popen([BINARY, "daemon", "--runtime-dir", self.runtime, *args],
-                                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        proc = subprocess.Popen(
+            [BINARY, "daemon", "--runtime-dir", self.runtime, *args],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+
         def stop() -> None:
             """Terminate and reap the child if it is still running."""
             if proc.poll() is None:
                 proc.kill()
             proc.communicate(timeout=5)
+
         self.addCleanup(stop)
         return proc
 
     def read(self, *args: str) -> subprocess.CompletedProcess[bytes]:
         """Request a snapshot from this test's runtime directory."""
-        return subprocess.run([BINARY, "snapshot", "--runtime-dir", self.runtime, *args],
-                              capture_output=True, timeout=3)
+        return subprocess.run(
+            [BINARY, "snapshot", "--runtime-dir", self.runtime, *args],
+            capture_output=True,
+            timeout=3,
+        )
 
     def await_sample(
         self, owner: subprocess.Popen[bytes], previous: int = 0, metric: str = "cpu"
@@ -50,13 +58,14 @@ class DaemonLifecycle(unittest.TestCase):
                 if value["metrics"][metric]["sequence"] > previous:
                     return value
             time.sleep(0.03)
-        self.fail("No publication within deadline")
+        raise self.failureException("No publication within deadline")
 
     def test_invalid_option(self) -> None:
         """Reject unsupported daemon arguments before publication."""
         result = subprocess.run(
             [BINARY, "daemon", "--runtime-dir", self.runtime, "--cached-only"],
-            capture_output=True, timeout=3,
+            capture_output=True,
+            timeout=3,
         )
         self.assertEqual((result.returncode, result.stdout), (2, b""))
         self.assertFalse(Path(self.runtime).exists())
@@ -104,7 +113,9 @@ class DaemonLifecycle(unittest.TestCase):
             following = self.await_sample(owner, 1, "network")
         self.assertEqual(following["metrics"]["network"]["status"], "ok")
         self.assertEqual(first["instance_id"], following["instance_id"])
-        self.assertGreater(following["metrics"]["cpu"]["sequence"], first["metrics"]["cpu"]["sequence"])
+        self.assertGreater(
+            following["metrics"]["cpu"]["sequence"], first["metrics"]["cpu"]["sequence"]
+        )
         self.assertEqual(following["metrics"]["cpu"]["status"], "ok")
         owner.send_signal(signal.SIGTERM)
         self.assertEqual(owner.wait(timeout=3), 0)
@@ -117,6 +128,7 @@ class DaemonLifecycle(unittest.TestCase):
         replacement.kill()
         replacement.wait(timeout=3)
         self.assertEqual(self.read("--cached-only").returncode, 1)
+
 
 if __name__ == "__main__":
     BINARY = sys.argv.pop(1)

@@ -12,6 +12,14 @@ encoding and storage under `protocol/`, publisher and refresh behavior under
 sample command. The `assets/`, `install/` and `tooling/` directories check the
 icon, installed package and development tools.
 
+## Check Python Tests and Tools
+
+Run `ruff check tests tools`, `ruff format --check tests tools` and `mypy` from
+the repository root. The [project settings](../pyproject.toml) target Python 3.9
+syntax in Ruff and keep standard-library unittest assertions. Run mypy for
+both supported platforms with `mypy --platform darwin` and `mypy --platform linux`.
+These development tools are optional for CTest.
+
 ## Build Profiles
 
 Run each command from the checkout root. Use the same preset name to configure, build and test. Each preset uses Ninja, enables tests and writes its own `compile_commands.json`.

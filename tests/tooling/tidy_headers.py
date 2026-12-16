@@ -28,7 +28,10 @@ def check_headers(checkout: str, working_directory: str) -> None:
                     "template void Base<int>::run();\n"
                 )
             else:
-                path.write_text(f"inline int {path.stem}_probe(int n) {{ return sizeof(sizeof(n)); }}\n", encoding="utf-8")
+                path.write_text(
+                    f"inline int {path.stem}_probe(int n) {{ return sizeof(sizeof(n)); }}\n",
+                    encoding="utf-8",
+                )
         source = root / "probe.cpp"
         # Only the checkout-anchored wrapper can distinguish a dependency's src tree.
         # clang-tidy 20 can suppress header diagnostics when launched beside .clang-tidy.
@@ -36,7 +39,9 @@ def check_headers(checkout: str, working_directory: str) -> None:
         if working_directory == ".":
             plain.append(f"--config-file={root / '.clang-tidy'}")
         for command, includes in (([tidy], headers), (plain, (public, private))):
-            source.write_text("".join(f'#include "{name}"\n' for name in includes), encoding="utf-8")
+            source.write_text(
+                "".join(f'#include "{name}"\n' for name in includes), encoding="utf-8"
+            )
             result = subprocess.run(
                 [*command, source, "--", "-std=c++23"],
                 cwd=root / working_directory,
@@ -50,9 +55,13 @@ def check_headers(checkout: str, working_directory: str) -> None:
                 public: "bugprone-sizeof-expression",
                 private: "portability-template-virtual-member-function",
             }
-            if result.returncode != 1 or len(errors) != len(expected) or not all(
-                any(f"{name}:" in line and check in line for line in errors)
-                for name, check in expected.items()
+            if (
+                result.returncode != 1
+                or len(errors) != len(expected)
+                or not all(
+                    any(f"{name}:" in line and check in line for line in errors)
+                    for name, check in expected.items()
+                )
             ):
                 raise SystemExit(f"Unexpected {command} header diagnostics:\n{result.stdout}")
 

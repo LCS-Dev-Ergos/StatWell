@@ -23,7 +23,8 @@ class CachedSnapshot(unittest.TestCase):
         """Request a snapshot from this test's runtime directory."""
         return subprocess.run(
             [BINARY, "snapshot", "--runtime-dir", str(self.runtime), *args],
-            capture_output=True, timeout=5
+            capture_output=True,
+            timeout=5,
         )
 
     def test_absence_and_idle_cache(self) -> None:
@@ -58,16 +59,18 @@ class CachedSnapshot(unittest.TestCase):
             cached = self.read("--cached-only", "--disk-path", "/missing", "--interface", "missing")
             self.assertEqual(cached.returncode, 0, cached.stderr)
             self.assertEqual(cached.stdout, data)
-            with open(os.devnull, "rb") as read_only:
+            with Path(os.devnull).open("rb") as read_only:
                 failed = subprocess.run(
                     [BINARY, "snapshot", "--runtime-dir", str(self.runtime), "--cached-only"],
-                    stdout=read_only, stderr=subprocess.PIPE, timeout=5,
+                    stdout=read_only,
+                    stderr=subprocess.PIPE,
+                    timeout=5,
                 )
             self.assertEqual(failed.returncode, 1)
             self.assertIn(b"cannot write snapshot", failed.stderr)
             snapshot.write_bytes(b'{"schema_version":1,"metrics":[]}')
             self.assert_cache_error(b"schema")
-            os.chmod(snapshot, 0o644)
+            snapshot.chmod(0o644)
             self.assert_cache_error(b"mode 0600")
 
     def assert_cache_error(self, reason: bytes) -> None:

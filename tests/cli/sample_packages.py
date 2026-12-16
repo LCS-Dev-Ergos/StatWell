@@ -34,9 +34,7 @@ class PackageSampleTests(unittest.TestCase):
 
     def invoke(self, *args: str) -> subprocess.CompletedProcess[str]:
         """Run the CLI with a deadline and capture both output streams."""
-        return subprocess.run(
-            [BINARY, "sample", *args], capture_output=True, text=True, timeout=5
-        )
+        return subprocess.run([BINARY, "sample", *args], capture_output=True, text=True, timeout=5)
 
     def metrics(self, result: subprocess.CompletedProcess[str], code: int = 0) -> dict[str, Any]:
         """Check the expected status and extract the JSON metric map."""
@@ -64,7 +62,7 @@ class PackageSampleTests(unittest.TestCase):
             root,
             "synthetic brew",
             "assert sys.argv[1:] == ['outdated', '--json=v2']\n"
-            "print('{\"formulae\":[{}],\"casks\":[{},{}]}')\n",
+            'print(\'{"formulae":[{}],"casks":[{},{}]}\')\n',
         )
 
     def pacman(self, root: Path) -> str:
@@ -82,9 +80,7 @@ class PackageSampleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             marker = root / "invoked"
-            executable = fixture(
-                root, "unselected brew", f"open({str(marker)!r}, 'w').close()\n"
-            )
+            executable = fixture(root, "unselected brew", f"open({str(marker)!r}, 'w').close()\n")
             result = self.invoke("--interval-ms", "50", "--homebrew-bin", executable)
             self.assertEqual(set(self.metrics(result)), DEFAULT_METRICS)
             self.assertFalse(marker.exists())
@@ -93,10 +89,20 @@ class PackageSampleTests(unittest.TestCase):
         """Place Homebrew counts in canonical JSON order."""
         with tempfile.TemporaryDirectory() as temporary:
             executable = self.homebrew(Path(temporary))
-            metrics = self.metrics(self.invoke(
-                "--metric", "homebrew", "--metric", "load", "--metric", "homebrew",
-                "--homebrew-bin", executable, "--package-timeout-ms", "2000",
-            ))
+            metrics = self.metrics(
+                self.invoke(
+                    "--metric",
+                    "homebrew",
+                    "--metric",
+                    "load",
+                    "--metric",
+                    "homebrew",
+                    "--homebrew-bin",
+                    executable,
+                    "--package-timeout-ms",
+                    "2000",
+                )
+            )
             self.assertEqual(list(metrics), ["load", "homebrew"])
             self.assertEqual(metrics["load"]["status"], "ok")
             self.assertEqual(metrics["homebrew"], HOMEBREW_OK)
@@ -105,9 +111,9 @@ class PackageSampleTests(unittest.TestCase):
         """Expose separate formula and cask counts in key-value output."""
         with tempfile.TemporaryDirectory() as temporary:
             executable = self.homebrew(Path(temporary))
-            fields = self.kv(self.invoke(
-                "--metric", "homebrew", "--homebrew-bin", executable, "--format", "kv"
-            ))
+            fields = self.kv(
+                self.invoke("--metric", "homebrew", "--homebrew-bin", executable, "--format", "kv")
+            )
             self.assertEqual(
                 fields, {f"homebrew.{key}": str(value) for key, value in HOMEBREW_OK.items()}
             )
@@ -122,12 +128,12 @@ class PackageSampleTests(unittest.TestCase):
             mixed = self.metrics(self.invoke(*options, "--metric", "load"))
             self.assertEqual(mixed["homebrew"], missing)
             self.assertEqual(mixed["load"]["status"], "ok")
-            invalid = self.metrics(self.invoke(
-                "--metric", "homebrew", "--homebrew-bin", "relative/brew"
-            ), code=1)
-            self.assertEqual(invalid["homebrew"], {
-                "status": "error", "error": "invalid_input", "native_code": 0
-            })
+            invalid = self.metrics(
+                self.invoke("--metric", "homebrew", "--homebrew-bin", "relative/brew"), code=1
+            )
+            self.assertEqual(
+                invalid["homebrew"], {"status": "error", "error": "invalid_input", "native_code": 0}
+            )
 
     def test_pacman_is_opt_in(self) -> None:
         """Skip checkupdates when Pacman is absent from the selection."""
@@ -145,11 +151,24 @@ class PackageSampleTests(unittest.TestCase):
         """Check Pacman totals and ordering alongside other selected metrics."""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            metrics = self.metrics(self.invoke(
-                "--metric", "pacman", "--metric", "homebrew", "--metric", "load",
-                "--metric", "pacman", "--checkupdates-bin", self.pacman(root),
-                "--homebrew-bin", self.homebrew(root), "--package-timeout-ms", "2000",
-            ))
+            metrics = self.metrics(
+                self.invoke(
+                    "--metric",
+                    "pacman",
+                    "--metric",
+                    "homebrew",
+                    "--metric",
+                    "load",
+                    "--metric",
+                    "pacman",
+                    "--checkupdates-bin",
+                    self.pacman(root),
+                    "--homebrew-bin",
+                    self.homebrew(root),
+                    "--package-timeout-ms",
+                    "2000",
+                )
+            )
             self.assertEqual(list(metrics), ["load", "homebrew", "pacman"])
             self.assertEqual(metrics["load"]["status"], "ok")
             self.assertEqual(metrics["homebrew"], HOMEBREW_OK)
@@ -159,55 +178,76 @@ class PackageSampleTests(unittest.TestCase):
         """Keep Pacman results when Homebrew fails in the same batch."""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            fields = self.kv(self.invoke(
-                "--metric", "pacman", "--checkupdates-bin", self.pacman(root),
-                "--metric", "homebrew", "--homebrew-bin", str(root / "missing"),
-                "--format", "kv",
-            ))
-            self.assertEqual(list(fields), [
-                "homebrew.status", "homebrew.error", "homebrew.native_code",
-                "pacman.status", "pacman.total",
-            ])
-            self.assertEqual(fields, {
-                "pacman.status": "ok",
-                "pacman.total": "2",
-                "homebrew.status": "error",
-                "homebrew.error": "system_failure",
-                "homebrew.native_code": str(errno.ENOENT),
-            })
+            fields = self.kv(
+                self.invoke(
+                    "--metric",
+                    "pacman",
+                    "--checkupdates-bin",
+                    self.pacman(root),
+                    "--metric",
+                    "homebrew",
+                    "--homebrew-bin",
+                    str(root / "missing"),
+                    "--format",
+                    "kv",
+                )
+            )
+            self.assertEqual(
+                list(fields),
+                [
+                    "homebrew.status",
+                    "homebrew.error",
+                    "homebrew.native_code",
+                    "pacman.status",
+                    "pacman.total",
+                ],
+            )
+            self.assertEqual(
+                fields,
+                {
+                    "pacman.status": "ok",
+                    "pacman.total": "2",
+                    "homebrew.status": "error",
+                    "homebrew.error": "system_failure",
+                    "homebrew.native_code": str(errno.ENOENT),
+                },
+            )
 
     def test_pacman_no_updates_and_failed_exit(self) -> None:
         """Distinguish an empty update list from a failed checkupdates run."""
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             empty = fixture(root, "no updates", "sys.exit(2)\n")
-            result = self.metrics(self.invoke(
-                "--metric", "pacman", "--checkupdates-bin", empty
-            ))
+            result = self.metrics(self.invoke("--metric", "pacman", "--checkupdates-bin", empty))
             self.assertEqual(result["pacman"], {"status": "ok", "total": 0})
             failed = fixture(root, "failed check", "sys.exit(1)\n")
-            result = self.metrics(self.invoke(
-                "--metric", "pacman", "--checkupdates-bin", failed
-            ), code=1)
-            self.assertEqual(result["pacman"], {
-                "status": "error", "error": "system_failure", "native_code": 1
-            })
+            result = self.metrics(
+                self.invoke("--metric", "pacman", "--checkupdates-bin", failed), code=1
+            )
+            self.assertEqual(
+                result["pacman"], {"status": "error", "error": "system_failure", "native_code": 1}
+            )
 
     def test_batch_timestamp_includes_package_check(self) -> None:
         """Timestamp the batch after the provider has completed."""
         with tempfile.TemporaryDirectory() as temporary:
             stamp = Path(temporary) / "stamp"
             executable = fixture(
-                Path(temporary), "timed brew",
+                Path(temporary),
+                "timed brew",
                 "import time\nfrom pathlib import Path\n"
-                f"Path({str(stamp)!r}).write_text(str(time.time_ns() // 1000000), encoding='utf-8')\n"
+                f"Path({str(stamp)!r})"
+                ".write_text(str(time.time_ns() // 1000000), encoding='utf-8')\n"
                 """print('{"formulae":[],"casks":[]}')\n""",
             )
-            result = self.invoke("--metric", "load", "--metric", "homebrew",
-                                 "--homebrew-bin", executable)
+            result = self.invoke(
+                "--metric", "load", "--metric", "homebrew", "--homebrew-bin", executable
+            )
             self.assertEqual(self.metrics(result)["homebrew"]["status"], "ok")
-            self.assertGreaterEqual(json.loads(result.stdout)["captured_at_unix_ms"],
-                                    int(stamp.read_text(encoding="utf-8")))
+            self.assertGreaterEqual(
+                json.loads(result.stdout)["captured_at_unix_ms"],
+                int(stamp.read_text(encoding="utf-8")),
+            )
 
     def launch(
         self, executable: str, sig: int, disposition: signal.Handlers, *extra: str
@@ -228,7 +268,8 @@ class PackageSampleTests(unittest.TestCase):
         for sig in INTERRUPTS:
             with self.subTest(sig=sig), tempfile.TemporaryDirectory() as temporary:
                 executable = fixture(
-                    Path(temporary), "notify parent",
+                    Path(temporary),
+                    "notify parent",
                     f"import os\nos.kill(os.getppid(), {int(sig)})\n"
                     """print('{"formulae":[],"casks":[]}')\n""",
                 )
@@ -243,16 +284,25 @@ class PackageSampleTests(unittest.TestCase):
             with self.subTest(sig=sig), tempfile.TemporaryDirectory() as temporary:
                 ready = Path(temporary) / "ready"
                 executable = fixture(
-                    Path(temporary), "slow brew",
+                    Path(temporary),
+                    "slow brew",
                     "import os, time\nfrom pathlib import Path\n"
-                    f"Path({str(ready)!r}).write_text(str(os.getpid()), encoding='utf-8')\ntime.sleep(8)\n",
+                    f"Path({str(ready)!r}).write_text(str(os.getpid()), encoding='utf-8')\n"
+                    "time.sleep(8)\n",
                 )
                 marker = Path(temporary) / "unexpected"
                 checker = fixture(
                     Path(temporary), "unreached checker", f"open({str(marker)!r}, 'w').close()\n"
                 )
-                with self.launch(executable, sig, signal.SIG_DFL, "--metric", "pacman",
-                                 "--checkupdates-bin", checker) as process:
+                with self.launch(
+                    executable,
+                    sig,
+                    signal.SIG_DFL,
+                    "--metric",
+                    "pacman",
+                    "--checkupdates-bin",
+                    checker,
+                ) as process:
                     deadline = time.monotonic() + 5
                     while not ready.exists() or not ready.read_text(encoding="utf-8"):
                         self.assertLess(time.monotonic(), deadline)
@@ -266,12 +316,23 @@ class PackageSampleTests(unittest.TestCase):
 
     def test_output_failure(self) -> None:
         """Report failure when the destination cannot accept the output."""
-        with tempfile.TemporaryDirectory() as temporary, open(__file__, "rb") as readonly:
+        with tempfile.TemporaryDirectory() as temporary, Path(__file__).open("rb") as readonly:
             executable = self.homebrew(Path(temporary))
             for fmt in ("json", "kv"):
                 result = subprocess.run(
-                    [BINARY, "sample", "--metric", "homebrew", "--homebrew-bin", executable,
-                     "--format", fmt], stdout=readonly, stderr=subprocess.PIPE, timeout=5
+                    [
+                        BINARY,
+                        "sample",
+                        "--metric",
+                        "homebrew",
+                        "--homebrew-bin",
+                        executable,
+                        "--format",
+                        fmt,
+                    ],
+                    stdout=readonly,
+                    stderr=subprocess.PIPE,
+                    timeout=5,
                 )
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(b"cannot write sample", result.stderr)

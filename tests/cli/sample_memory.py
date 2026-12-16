@@ -1,18 +1,20 @@
 """Check memory accounting against native physical capacity."""
 
 import json
+import platform
 import subprocess
 import sys
 import time
 import unittest
+from pathlib import Path
 
 
 def native_capacity() -> int:
     """Read the physical memory size in bytes from the operating system."""
-    if sys.platform == "darwin":
+    if platform.system() == "Darwin":
         output = subprocess.check_output(["/usr/sbin/sysctl", "-n", "hw.memsize"], text=True)
         return int(output)
-    with open("/proc/meminfo", encoding="ascii") as records:
+    with Path("/proc/meminfo").open(encoding="ascii") as records:
         total = next(line for line in records if line.startswith("MemTotal:"))
     return int(total.split()[1]) * 1024
 

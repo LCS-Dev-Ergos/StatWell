@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import unittest
+from pathlib import Path
 from typing import Any
 
 LOOPBACK = "lo0" if sys.platform == "darwin" else "lo"
@@ -38,7 +39,9 @@ class SnapshotCli(unittest.TestCase):
         with tempfile.TemporaryDirectory() as parent:
             return subprocess.run(
                 [BINARY, "snapshot", "--runtime-dir", f"{parent}/runtime", *args],
-                capture_output=True, text=True, timeout=5
+                capture_output=True,
+                text=True,
+                timeout=5,
             )
 
     def snapshot(self, *args: str) -> dict[str, Any]:
@@ -49,7 +52,8 @@ class SnapshotCli(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr or result.stdout)
         document = json.loads(result.stdout)
         self.assertEqual(
-            set(document), {"schema_version", "instance_id", "sequence", "captured_at_unix_ms", "metrics"}
+            set(document),
+            {"schema_version", "instance_id", "sequence", "captured_at_unix_ms", "metrics"},
         )
         self.assertEqual(document["schema_version"], 1)
         self.assertEqual(document["sequence"], 1)
@@ -64,7 +68,12 @@ class SnapshotCli(unittest.TestCase):
             with self.subTest(metric=name):
                 self.assertEqual(reading["max_age_ms"], MAX_AGE_MS[name])
                 self.assertIs(reading["refreshing"], False)
-                for key in ("sequence", "sampled_at_unix_ms", "value_at_unix_ms", "sample_duration_us"):
+                for key in (
+                    "sequence",
+                    "sampled_at_unix_ms",
+                    "value_at_unix_ms",
+                    "sample_duration_us",
+                ):
                     self.assertIs(type(reading[key]), int)
                 self.assertGreaterEqual(reading["sample_duration_us"], 0)
                 self.assertLessEqual(start, reading["sampled_at_unix_ms"])
@@ -88,7 +97,9 @@ class SnapshotCli(unittest.TestCase):
         metrics = first["metrics"]
         self.assertEqual(metrics["cpu"]["sequence"], 2)
         self.assertEqual(metrics["cpu"]["status"], "ok")
-        self.assertEqual(set(metrics["cpu"]["value"]), {"user_percent", "system_percent", "total_percent"})
+        self.assertEqual(
+            set(metrics["cpu"]["value"]), {"user_percent", "system_percent", "total_percent"}
+        )
         self.assertEqual(metrics["memory"]["sequence"], 1)
         self.assertEqual(metrics["memory"]["status"], "ok")
         memory = metrics["memory"]["value"]
@@ -131,9 +142,12 @@ class SnapshotCli(unittest.TestCase):
 
     def test_output_failure(self) -> None:
         """Report failure when the destination cannot accept the output."""
-        with tempfile.TemporaryDirectory() as parent, open(os.devnull, "rb") as read_only:
+        with tempfile.TemporaryDirectory() as parent, Path(os.devnull).open("rb") as read_only:
             result = subprocess.run(
-                [BINARY, "snapshot", "--runtime-dir", f"{parent}/runtime"], stdout=read_only, stderr=subprocess.PIPE, timeout=5
+                [BINARY, "snapshot", "--runtime-dir", f"{parent}/runtime"],
+                stdout=read_only,
+                stderr=subprocess.PIPE,
+                timeout=5,
             )
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"cannot write snapshot", result.stderr)

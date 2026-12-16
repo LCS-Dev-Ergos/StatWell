@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 from typing import Any
 
 DEFAULT_METRICS = {"cpu", "memory", "load", "disk", "battery"}
@@ -36,16 +37,30 @@ class SampleSelection(unittest.TestCase):
     def test_repeated_selection_is_explicit_and_deduplicated(self) -> None:
         """Keep each explicitly selected metric once in canonical order."""
         result = self.invoke(
-            "sample", "--metric", "load", "--metric", "cpu", "--metric", "load",
-            "--interval-ms", "50",
+            "sample",
+            "--metric",
+            "load",
+            "--metric",
+            "cpu",
+            "--metric",
+            "load",
+            "--interval-ms",
+            "50",
         )
         self.assertEqual(list(self.metrics(result)), ["cpu", "load"])
 
     def test_explicit_cpu_and_network_selection(self) -> None:
         """Include both rate metrics when requested together."""
         result = self.invoke(
-            "sample", "--metric", "network", "--metric", "cpu",
-            "--interface", LOOPBACK, "--interval-ms", "50",
+            "sample",
+            "--metric",
+            "network",
+            "--metric",
+            "cpu",
+            "--interface",
+            LOOPBACK,
+            "--interval-ms",
+            "50",
         )
         metrics = self.metrics(result)
         self.assertEqual(list(metrics), ["cpu", "network"])
@@ -86,10 +101,12 @@ class SampleSelection(unittest.TestCase):
     def test_informational_output_failure(self) -> None:
         """Report unsuccessful help and version writes in every command form."""
         commands = [(("--version",), b"version"), (("sample", "--version"), b"version")]
-        commands += [((name, "--help"), b"help")
-                     for name in ("sample", "snapshot", "daemon", "refresh", "watch")]
+        commands += [
+            ((name, "--help"), b"help")
+            for name in ("sample", "snapshot", "daemon", "refresh", "watch")
+        ]
         for args, content in [*commands, (("--help",), b"help"), (("-h",), b"help")]:
-            with self.subTest(args=args), open(os.devnull, "rb") as read_only:
+            with self.subTest(args=args), Path(os.devnull).open("rb") as read_only:
                 result = subprocess.run(
                     [BINARY, *args], stdout=read_only, stderr=subprocess.PIPE, timeout=5
                 )

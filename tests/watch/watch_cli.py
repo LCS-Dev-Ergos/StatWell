@@ -2,15 +2,17 @@
 
 import json
 import os
+import platform
 import select
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Iterator, Sequence
+from typing import Any, Callable
 
 
 @contextmanager
@@ -147,7 +149,7 @@ def main() -> int:
         )
         assert (relative.returncode, relative.stdout) == (2, b"")
         assert relative.stderr == b"statwell: runtime directory requires an absolute path\n"
-    if sys.platform != "darwin":
+    if platform.system() != "Darwin":
         result = subprocess.run(command, capture_output=True, text=True, timeout=3)
         assert result.returncode == 2
         assert not result.stdout

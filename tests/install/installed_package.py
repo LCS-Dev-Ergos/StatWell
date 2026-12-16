@@ -40,7 +40,10 @@ def check_service(root: Path, stage: Path, source: Path) -> None:
         if service.name != "statwell.service" or unit["Install"]["WantedBy"] != "default.target":
             raise ValueError("Unexpected systemd user unit")
         args = shlex.split(unit["Service"]["ExecStart"])
-        if args != [command[0].replace("%", "%%"), "daemon"] or unit["Service"]["Restart"] != "on-failure":
+        if (
+            args != [command[0].replace("%", "%%"), "daemon"]
+            or unit["Service"]["Restart"] != "on-failure"
+        ):
             raise ValueError("Unexpected systemd command or restart policy")
 
 
@@ -52,16 +55,30 @@ def main() -> int:
         build = root / "consumer"
         source = Path(__file__).resolve().parents[2]
         stage = root / "stage & 100% <test>"
-        run("cmake", "--install", sys.argv[1], "--prefix", "/" + stage.name,
-            env=dict(os.environ, DESTDIR=temp))
+        run(
+            "cmake",
+            "--install",
+            sys.argv[1],
+            "--prefix",
+            "/" + stage.name,
+            env=dict(os.environ, DESTDIR=temp),
+        )
         check_service(root, stage, source)
         stage.rename(prefix)
         (license_file,) = prefix.rglob("licenses/StatWell/LICENSE")
         if license_file.read_bytes() != (source / "LICENSE").read_bytes():
             raise RuntimeError("Installed license differs from the source license")
         (config,) = prefix.rglob("StatWellConfig.cmake")
-        run("cmake", "-S", Path(__file__).parent / "consumer", "-B", build, "-G", "Ninja",
-            f"-DStatWell_DIR={config.parent}")
+        run(
+            "cmake",
+            "-S",
+            Path(__file__).parent / "consumer",
+            "-B",
+            build,
+            "-G",
+            "Ninja",
+            f"-DStatWell_DIR={config.parent}",
+        )
         run("cmake", "--build", build)
         run("ctest", "--test-dir", build, "--output-on-failure", "--no-tests=error")
     return 0

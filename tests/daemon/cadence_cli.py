@@ -23,8 +23,11 @@ class Cadence(unittest.TestCase):
 
     def snapshot(self, *args: str) -> subprocess.CompletedProcess[bytes]:
         """Capture a snapshot command against the private runtime directory."""
-        return subprocess.run([BINARY, "snapshot", "--runtime-dir", self.runtime, *args],
-                              capture_output=True, timeout=5)
+        return subprocess.run(
+            [BINARY, "snapshot", "--runtime-dir", self.runtime, *args],
+            capture_output=True,
+            timeout=5,
+        )
 
     def test_one_shot_max_age_and_validation(self) -> None:
         """Check cadence-derived age limits and reject invalid overrides."""
@@ -40,10 +43,19 @@ class Cadence(unittest.TestCase):
     def test_independent_publication_after_resume(self) -> None:
         """Resume overdue work without replaying every missed interval."""
         period_ms = 100
-        command = [BINARY, "daemon", "--runtime-dir", self.runtime, "--cadence", f"load={period_ms}",
-                   "--cadence", "cpu=3600000"]
+        command = [
+            BINARY,
+            "daemon",
+            "--runtime-dir",
+            self.runtime,
+            "--cadence",
+            f"load={period_ms}",
+            "--cadence",
+            "cpu=3600000",
+        ]
         proc = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
         try:
+
             def read_after(sequence: int) -> dict[str, Any]:
                 """Wait for a later load sequence and return the published metric map."""
                 deadline = time.monotonic() + 5
@@ -55,7 +67,8 @@ class Cadence(unittest.TestCase):
                         if latest["load"]["sequence"] > sequence:
                             return latest
                     time.sleep(0.01)
-                self.fail("Timed out waiting for selected metric")
+                raise self.failureException("Timed out waiting for selected metric")
+
             first = read_after(0)
             second = read_after(first["load"]["sequence"])
             self.assertEqual(second["cpu"]["sequence"], first["cpu"]["sequence"])
@@ -71,9 +84,14 @@ class Cadence(unittest.TestCase):
                 time.sleep(0.01)
             else:
                 self.fail("Daemon did not stop")
-            paused = json.loads(self.snapshot("--cached-only").stdout)["metrics"]["load"]["sequence"]
+            paused = json.loads(self.snapshot("--cached-only").stdout)["metrics"]["load"][
+                "sequence"
+            ]
             time.sleep(0.5)
-            self.assertEqual(json.loads(self.snapshot("--cached-only").stdout)["metrics"]["load"]["sequence"], paused)
+            self.assertEqual(
+                json.loads(self.snapshot("--cached-only").stdout)["metrics"]["load"]["sequence"],
+                paused,
+            )
             start = time.monotonic_ns()
             proc.send_signal(signal.SIGCONT)
             # Allow time for a catch-up burst to show up even with a fast reader.

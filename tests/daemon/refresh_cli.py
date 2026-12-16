@@ -36,7 +36,9 @@ def main() -> int:
         ):
             result = subprocess.run(refresh + options, capture_output=True, timeout=5)
             assert result.returncode == 2, result
-        result = subprocess.run([*refresh, "--provider", "homebrew"], capture_output=True, timeout=5)
+        result = subprocess.run(
+            [*refresh, "--provider", "homebrew"], capture_output=True, timeout=5
+        )
         assert result.returncode == 1, result
         assert not runtime.exists()
         assert not result.stdout

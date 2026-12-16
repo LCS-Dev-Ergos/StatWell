@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 import unittest
-from typing import Sequence
+from collections.abc import Sequence
 
 LOOPBACK = "lo0" if sys.platform == "darwin" else "lo"
 
@@ -62,8 +62,9 @@ class SampleNetwork(unittest.TestCase):
     def test_unknown_interface_is_unavailable(self) -> None:
         """Report an absent interface as a probe failure."""
         names = {name for _, name in socket.if_nameindex()}
-        missing = next(f"swtest{index}" for index in range(len(names) + 1)
-                       if f"swtest{index}" not in names)
+        missing = next(
+            f"swtest{index}" for index in range(len(names) + 1) if f"swtest{index}" not in names
+        )
         result = self.invoke("--interface", missing, "--interval-ms", "50")
         self.assertEqual(result.returncode, 1, result.stderr or result.stdout)
         self.assertEqual(

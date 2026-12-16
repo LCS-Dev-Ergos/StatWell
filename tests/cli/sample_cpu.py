@@ -52,7 +52,13 @@ class SampleCpu(unittest.TestCase):
     def test_invalid_intervals(self) -> None:
         """Reject invalid CPU intervals without writing a sample."""
         for suffix in (
-            (), ("49",), ("5001",), ("-50",), ("50ms",), ("50.0",), (" 50",),
+            (),
+            ("49",),
+            ("5001",),
+            ("-50",),
+            ("50ms",),
+            ("50.0",),
+            (" 50",),
             ("999999999999999999999999999999",),
         ):
             with self.subTest(suffix=suffix):

@@ -35,7 +35,9 @@ class SampleKeyValues(unittest.TestCase):
     def metric(self, fields: dict[str, str], name: str) -> dict[str, str]:
         """Strip the requested metric prefix and discard other records."""
         prefix = name + "."
-        return {key[len(prefix):]: value for key, value in fields.items() if key.startswith(prefix)}
+        return {
+            key[len(prefix) :]: value for key, value in fields.items() if key.startswith(prefix)
+        }
 
     def assert_decimal(self, text: str) -> None:
         """Require a nonnegative decimal with six fractional digits."""
@@ -44,8 +46,16 @@ class SampleKeyValues(unittest.TestCase):
     def test_partial_success_and_typed_values(self) -> None:
         """Preserve typed scalar fields when one selected probe fails."""
         result = self.invoke(
-            "--metric", "memory", "--metric", "load", "--metric", "disk",
-            "--metric", "battery", "--disk-path", "",
+            "--metric",
+            "memory",
+            "--metric",
+            "load",
+            "--metric",
+            "disk",
+            "--metric",
+            "battery",
+            "--disk-path",
+            "",
         )
         fields = self.fields(result)
         self.assertEqual(
@@ -70,7 +80,8 @@ class SampleKeyValues(unittest.TestCase):
             self.assert_decimal(load[key])
 
         self.assertEqual(
-            self.metric(fields, "disk"), {"status": "error", "error": "invalid_input", "native_code": "0"}
+            self.metric(fields, "disk"),
+            {"status": "error", "error": "invalid_input", "native_code": "0"},
         )
         battery = self.metric(fields, "battery")
         if battery["status"] == "ok":
@@ -89,8 +100,14 @@ class SampleKeyValues(unittest.TestCase):
         """Require fixed precision for utilization and throughput."""
         fields = self.fields(
             self.invoke(
-                "--metric", "cpu", "--metric", "network", "--interface", LOOPBACK,
-                "--interval-ms", "50",
+                "--metric",
+                "cpu",
+                "--metric",
+                "network",
+                "--interface",
+                LOOPBACK,
+                "--interval-ms",
+                "50",
             )
         )
         cpu = self.metric(fields, "cpu")
@@ -99,14 +116,18 @@ class SampleKeyValues(unittest.TestCase):
         for key in ("user_percent", "system_percent", "total_percent"):
             self.assert_decimal(cpu[key])
         network = self.metric(fields, "network")
-        self.assertEqual(set(network), {"status", "download_bytes_per_second", "upload_bytes_per_second"})
+        self.assertEqual(
+            set(network), {"status", "download_bytes_per_second", "upload_bytes_per_second"}
+        )
         self.assertEqual(network["status"], "ok")
         for key in ("download_bytes_per_second", "upload_bytes_per_second"):
             self.assert_decimal(network[key])
 
     def test_disk_success_and_metric_order(self) -> None:
         """Emit disk capacity in canonical order despite reversed selection."""
-        fields = self.fields(self.invoke("--metric", "disk", "--metric", "load", "--disk-path", "/"))
+        fields = self.fields(
+            self.invoke("--metric", "disk", "--metric", "load", "--disk-path", "/")
+        )
         groups = [key for key in fields if key.endswith(".status")]
         self.assertEqual(groups, ["load.status", "disk.status"])
         disk = self.metric(fields, "disk")
