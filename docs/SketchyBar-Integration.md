@@ -111,6 +111,11 @@ triggers a reconnect with delays of 1, 2, 4, 8, 16 and then 30 seconds. After
 reconnecting, watch registers again and sends the current record. Subscribers
 should handle repeated records idempotently.
 
+On detecting [system resume](Snapshot-Protocol.md#system-sleep-and-resume),
+the watcher registers all events again at the next loop iteration. An existing
+retry delay can postpone this check. The first replay can precede the daemon's
+new sweep, so subscribers should still check value age.
+
 While connected, watch checks the publication every 200 ms. Each poll checks the
 lease and file permissions and reads the snapshot. When its bytes are unchanged,
 watch reuses the decoded snapshot and still evaluates freshness. If the publication is

@@ -98,6 +98,22 @@ Set `--cadence NAME=MS` on `daemon` or `snapshot` with an integer from 100 throu
 
 Providers are opt-in. The daemon checks each enabled provider on its own worker, with the cadence applying after success and separate retry delays after failure. Direct snapshots run selected providers concurrently before collecting system metrics. See [Package Providers](Package-Providers.md) for deadlines, retries and refresh commands, and [SketchyBar Integration](SketchyBar-Integration.md) for event delivery.
 
+### System Sleep and Resume
+
+The daemon compares elapsed time with awake time on macOS and Linux. A measured
+increase of at least 100 ms in accumulated sleep starts a new sweep of all system
+metrics on the next loop. The instance and lease stay active. A process pause
+alone or a wall-clock adjustment does not trigger a reset.
+
+CPU and network start new counter baselines. Their first successful counter
+reads report `status=error` and `error=unavailable`. A previous value can still
+be present with its original timestamp. Use the next valid interval for a new
+rate. Enabled package workers retain their schedules. Use
+[`refresh`](Package-Providers.md) to request an earlier check.
+
+If the clock queries fail or take more than 10 ms together, detection waits
+for another observation after one immediate retry. The first valid observation establishes the baseline.
+
 ## Runtime Directory and Cache
 
 The default runtime directory is `statwell-<effective-uid>` under `$XDG_RUNTIME_DIR` on Linux or `$TMPDIR` on macOS. macOS also tries its per-user temporary directory when `TMPDIR` is unset or empty. Both platforms fall back to `/tmp` when no base is available. `--runtime-dir PATH` selects an absolute path for isolation.

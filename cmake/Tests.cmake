@@ -36,7 +36,7 @@ statwell_internal_test(package_process_test core/package_process StatWell::statw
 add_test(NAME package_process COMMAND package_process_test)
 set_tests_properties(package_process PROPERTIES TIMEOUT 30)
 
-foreach(contract snapshot_decode snapshot_store)
+foreach(contract resume snapshot_decode snapshot_store)
   statwell_internal_test(${contract}_test protocol/${contract} statwell_protocol)
   add_test(NAME ${contract} COMMAND ${contract}_test)
 endforeach()
@@ -53,15 +53,25 @@ statwell_cli_test(daemon cadence_cli)
 statwell_cli_test(daemon daemon_cli)
 statwell_cli_test(protocol cached_snapshot_cli)
 
+# Supply the clock in the executable so the native clock object stays in the static archive.
+add_executable(resume_fixture tests/daemon/resume_clock.cpp $<TARGET_OBJECTS:statwell>)
+statwell_configure_target(resume_fixture)
+target_include_directories(resume_fixture PRIVATE src)
+target_link_libraries(resume_fixture PRIVATE statwell_daemon statwell_watch Threads::Threads)
+
 statwell_internal_test(watch_state_test watch/watch_state statwell_watch)
 add_test(NAME watch_state COMMAND watch_state_test)
 if(APPLE)
   statwell_internal_test(watch_mach_receiver watch/watch_mach_receiver statwell_watch)
-  statwell_cli_test(watch watch_cli "$<TARGET_FILE:watch_mach_receiver>")
+  set(resume_receiver "$<TARGET_FILE:watch_mach_receiver>")
+  statwell_cli_test(watch watch_cli "${resume_receiver}")
 else()
   statwell_cli_test(watch watch_cli)
 endif()
-set_tests_properties(watch_cli PROPERTIES TIMEOUT 45)
+add_test(NAME resume_cli COMMAND "${Python3_EXECUTABLE}"
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/watch/resume_cli.py" "$<TARGET_FILE:resume_fixture>"
+  ${resume_receiver})
+set_tests_properties(watch_cli resume_cli PROPERTIES TIMEOUT 45)
 
 statwell_internal_test(snapshot_test protocol/oneshot_snapshot statwell_protocol)
 add_test(NAME snapshot_contract COMMAND snapshot_test)

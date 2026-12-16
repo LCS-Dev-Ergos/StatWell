@@ -136,7 +136,7 @@ The tests check capacities and valid ranges. To compare live values, take native
 | --- | --- | --- |
 | Batch output | `sample_contract`, `sample_selection`, `sample_kv` | Selection, shared intervals, field order and partial failures. |
 | [Snapshots](Snapshot-Protocol.md) | `snapshot_contract`, `snapshot_decode`, `snapshot_store`, `cached_snapshot_cli` | Validation, retained values, lease ownership and cache misses. |
-| Scheduling | `daemon_cli`, `cadence_cli` | Startup, refresh intervals and shutdown. |
+| Scheduling | `daemon_cli`, `cadence_cli`, `resume`, `resume_cli` | Startup, refresh intervals, sleep detection and shutdown. |
 | [Providers](Package-Providers.md) | `package_process`, `sample_packages`, `daemon_provider_cli`, `refresh_cli` | Output limits, cancellation, background checks and coalescing. |
 | [SketchyBar](SketchyBar-Integration.md) | `watch_state`, `watch_cli` | Projection, replay and platform-specific delivery behavior. |
 
@@ -173,3 +173,15 @@ implementation details and fails on documentation warnings, including missing
 parameter and return descriptions. The macOS CI job installs Doxygen with
 Homebrew and checks that both generated indexes are nonempty. Building StatWell
 does not require Doxygen.
+
+## Verify System Resume
+
+Run a daemon with a valid network interface and record a cached snapshot
+immediately before putting the host to sleep. On macOS, subscribe to two
+watch events before sleep. After waking, check that the daemon retains its
+`instance_id`, disk and battery sequences advance without a catch-up burst,
+and CPU and network return to `ok` after a fresh sampling interval. Confirm
+both subscriptions receive events again. An initial unavailable rate is expected.
+The `resume` test simulates clock offsets. The `resume_cli` fixture links a test
+clock into the CLI to exercise recovery without sleeping. SIGSTOP
+exercises scheduling delays and cannot reproduce hardware sleep.

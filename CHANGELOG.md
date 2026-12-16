@@ -8,6 +8,7 @@
 
 ### Changed
 
+- Resample system metrics, rebuild CPU and network baselines and replay SketchyBar subscriptions after detected system sleep.
 - Each `watch` pair requires a distinct metric and event name. Version 0.1.0 used the last value of each repeated option. Incomplete pairs and duplicate names now exit with status 2.
 
 ## 0.1.0 - 2026-12-16

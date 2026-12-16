@@ -11,6 +11,7 @@
 #include "daemon_packages.hpp"
 #include "foreground_signals.hpp"
 #include "protocol/cadence.hpp"
+#include "protocol/resume.hpp"
 #include "protocol/snapshot.hpp"
 #include "protocol/snapshot_store.hpp"
 
@@ -79,13 +80,30 @@ void run_daemon(const DaemonOptions& options) {
   std::array<bool, package_providers.size()> refresh_errors{};
   std::array<Clock::time_point, metric_count> next{};
   next.fill(Clock::now());
+  detail::ResumeDetector resume;
+  const auto restart_after_sleep = [&] {
+    if (!resume.resumed()) {
+      return false;
+    }
+    // Never derive a rate across a sleep interval. Keep the existing publisher and workers.
+    probes = SystemProbes(options.probes);
+    next.fill(Clock::now());
+    return true;
+  };
   while (stop_requested == 0) {
+    (void)restart_after_sleep();
     bool changed = false;
+    bool interrupted = false;
     for (std::size_t index = 0; index < metric_count; ++index) {
       const auto start = Clock::now();
       if (start >= next[index]) {
         auto result = probes.read(static_cast<Metric>(index));
         const auto finished = Clock::now();
+        if (restart_after_sleep()) {
+          // Discard the interrupted probe and restart the full sweep before publishing.
+          interrupted = true;
+          break;
+        }
         auto& record = snapshot.metrics[index];
         record.max_age_ms = max_age_ms(options.cadences[index]);
         const auto duration =
@@ -94,6 +112,9 @@ void run_daemon(const DaemonOptions& options) {
         next[index] = finished + options.cadences[index];
         changed = true;
       }
+    }
+    if (interrupted) {
+      continue;
     }
     if (stop_requested != 0) {
       break;

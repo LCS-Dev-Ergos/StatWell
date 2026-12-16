@@ -69,6 +69,7 @@ endif()
 # ---------------------------- Internal Libraries ---------------------------- #
 
 add_library(statwell_protocol STATIC
+  src/protocol/resume.cpp
   src/protocol/runtime_directory.cpp
   src/protocol/snapshot.cpp
   src/protocol/snapshot_decode.cpp

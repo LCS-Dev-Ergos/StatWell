@@ -7,6 +7,7 @@
 
 #include "watch.hpp"
 
+#include "protocol/resume.hpp"
 #include "protocol/snapshot_store.hpp"
 #include "sample_cli.hpp"
 #include "watch/sketchybar_mach.hpp"
@@ -48,6 +49,7 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
   }
 
   watch::SketchyBarSender sender(bar);
+  detail::ResumeDetector resume;
   SnapshotReader reader;
   watch::DeliveryState delivery;
   std::set<std::string_view> missing;
@@ -61,7 +63,7 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
 
   for (;;) {
     const auto now = watch::DeliveryState::Clock::now();
-    if (delivery.registration_due(now)) {
+    if (resume.resumed() || delivery.registration_due(now)) {
       if (!std::ranges::all_of(selections, [&](const auto& selection) {
             return sender.send(watch::registration_arguments(selection.event));
           })) {
