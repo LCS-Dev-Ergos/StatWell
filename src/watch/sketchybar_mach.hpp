@@ -31,8 +31,9 @@ public:
   SketchyBarSender& operator=(const SketchyBarSender&) = delete;
   ~SketchyBarSender();
 
-  /// Borrow arguments for one send with a 100 ms Mach timeout. True means queued,
-  /// without a receiver acknowledgement. A failed Mach send drops the cached right.
+  /// Borrow arguments for one send with a 100 ms Mach timeout. True means the kernel
+  /// accepted the message, which is still lost if the receiver exits before reading it.
+  /// A failed Mach send drops the cached right.
   [[nodiscard]] bool send(std::span<const std::string> arguments);
 
 private:
