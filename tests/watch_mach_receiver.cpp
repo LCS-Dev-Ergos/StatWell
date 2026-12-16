@@ -26,12 +26,12 @@ volatile std::sig_atomic_t stopped = 0;
 void stop(int) { stopped = 1; }
 
 // The synthetic service has no launchd job. The product sender only looks services up.
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
 kern_return_t register_service(std::string& name, mach_port_t port) {
   return ::bootstrap_register(::bootstrap_port, name.data(), port);
 }
-#pragma clang diagnostic pop
+#pragma GCC diagnostic pop
 
 class Receiver {
 public:
