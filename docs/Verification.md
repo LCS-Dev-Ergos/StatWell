@@ -18,7 +18,9 @@ Run `ruff check tests tools`, `ruff format --check tests tools` and `mypy` from
 the repository root. The [project settings](../pyproject.toml) target Python 3.9
 syntax in Ruff and keep standard-library unittest assertions. Run mypy for
 both supported platforms with `mypy --platform darwin` and `mypy --platform linux`.
-These development tools are optional for CTest.
+The [Ubuntu CI job](../.github/workflows/check.yml) runs all four checks with
+pinned Ruff and mypy versions. To reproduce them, install the same versions
+in a Python 3.12 virtual environment. CTest does not require either tool.
 
 ## Build Profiles
 
@@ -168,4 +170,6 @@ From the checkout root, run `mkdir -p builds` and then `doxygen Doxyfile`. Open
 `builds/doxygen/html/index.html` to browse the public headers or use
 `builds/doxygen/xml/index.xml` for automated inspection. The configuration excludes
 implementation details and fails on documentation warnings, including missing
-parameter and return descriptions. Building StatWell does not require Doxygen.
+parameter and return descriptions. The macOS CI job installs Doxygen with
+Homebrew and checks that both generated indexes are nonempty. Building StatWell
+does not require Doxygen.

@@ -22,15 +22,33 @@ jobs:
           echo CXXFLAGS=-stdlib=libc++ >> "$GITHUB_ENV"
       - if: runner.os == 'macOS'
         run: |
-          brew install llvm@20 ninja
+          brew install llvm@20 ninja doxygen
           echo "$(brew --prefix llvm@20)/bin" >> "$GITHUB_PATH"
           echo CXX=clang++ >> "$GITHUB_ENV"
-      - name: Install the project formatter
+      - name: Install verification tools
         shell: bash
         run: |
-          python3 -m venv "$RUNNER_TEMP/statwell-format"
-          "$RUNNER_TEMP/statwell-format/bin/python" -m pip install --only-binary=:all: "clang-format==$(cat tools/clang-format.version)"
-          echo "$RUNNER_TEMP/statwell-format/bin" >> "$GITHUB_PATH"
+          python3 -m venv "$RUNNER_TEMP/statwell-tools"
+          source "$RUNNER_TEMP/statwell-tools/bin/activate"
+          python -m pip install --only-binary=:all: "clang-format==$(cat tools/clang-format.version)"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            python -m pip install --only-binary=:all: ruff==0.17.4 mypy==2.4.1
+          fi
+          echo "$VIRTUAL_ENV/bin" >> "$GITHUB_PATH"
+      - name: Check Python tests and tools
+        if: runner.os == 'Linux'
+        run: |
+          ruff check tests tools
+          ruff format --check tests tools
+          mypy --platform darwin
+          mypy --platform linux
+      - name: Check public API documentation
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p builds
+          doxygen Doxyfile
+          test -s builds/doxygen/html/index.html
+          test -s builds/doxygen/xml/index.xml
       - run: ./scripts/check
       - if: runner.os == 'Linux'
         run: |
