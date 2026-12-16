@@ -6,6 +6,18 @@ Use the [command line](../README.md) to collect readings from a script. Link the
 
 Consider two clients that both display network throughput. Running `sample` twice makes each client read the interface counters, wait and read them again. A daemon can retain one baseline and publish a single rate that both clients reuse.
 
+For a valid `snapshot` request, the cache result determines whether StatWell runs probes. Only a cache miss permits direct sampling.
+
+```mermaid
+flowchart TD
+    Request["statwell snapshot"] --> Cache{"Cache result"}
+    Cache -->|Valid publication| Serve["Write the published snapshot to stdout"]
+    Cache -->|Unsafe path or invalid data| Error["Report the cache error and exit 3"]
+    Cache -->|No publication| Mode{"--cached-only?"}
+    Mode -->|Yes| Miss["Exit 1 with empty stdout"]
+    Mode -->|No| Sample["Sample locally and write the result to stdout"]
+```
+
 | Path | Who measures | What the client receives |
 | --- | --- | --- |
 | `sample` | The calling process measures the selected metrics. CPU and network share the interval between reads. | A JSON or KV batch with one result per selected metric. |
@@ -36,10 +48,12 @@ Installation places a service file under `share/statwell/services/` by default. 
 
 | Platform | Installed File | Behavior When Loaded |
 | --- | --- | --- |
-| macOS | `dev.lcs.statwell.plist` | The per-user launch agent starts on load. `KeepAlive` requests a restart even after a clean exit. |
+| macOS | `dev.lcs.statwell.plist` | The per-user launch agent starts on load. `KeepAlive` requests a restart even after a clean exit. `ProcessType` is `Background`. |
 | Linux | `statwell.service` | The systemd user unit restarts after a failure with a two-second delay. Its install target is `default.target`. |
 
 The files contain the absolute executable path for the installation prefix. Staging with `DESTDIR` keeps the staging root out of the command. If the prefix changes, reinstall with `cmake --install` and the new `--prefix` before using the service file. The CMake package itself remains relocatable.
+
+A running daemon keeps using the old build after you replace the files. To upgrade or roll back, install the chosen build, restart the service and check that `statwell snapshot --cached-only` reports a new `instance_id`.
 
 On macOS, validate the plist with `plutil -lint`. The original icon is installed separately as `share/statwell/statwell.icns`. On Linux, run `systemd-analyze --user verify` on the unit at its final location. Both checks accept a file path and leave the service inactive.
 
@@ -95,7 +109,16 @@ For continuous CPU or network sampling, keep a [CpuProbe](../include/statwell/cp
 
 ## Build Targets and Ownership
 
-The [CMake target definitions](../CMakeLists.txt) establish the dependency boundaries. The CLI links the daemon and watch libraries. Both use the protocol library, which links the core.
+The [CMake target definitions](../CMakeLists.txt) establish the dependency boundaries. Each arrow points from a target to a StatWell library it links directly. External dependencies are omitted.
+
+```mermaid
+flowchart TD
+    CLI["statwell"] --> Daemon["statwell_daemon"]
+    CLI --> Watch["statwell_watch"]
+    Daemon --> Protocol["statwell_protocol"]
+    Watch --> Protocol
+    Protocol --> Core["statwell_core"]
+```
 
 | Target | Responsibility | Source entry points |
 | --- | --- | --- |

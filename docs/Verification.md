@@ -26,6 +26,16 @@ ctest --preset relwithdebinfo
 
 List the available profiles with `cmake --list-presets=all`. To migrate from `build/`, configure a fresh preset and update any editor or script paths. Leave old caches in place until you have checked their contents. CMake caches contain absolute paths.
 
+Presets use the compiler that CMake finds, or the one named by `CXX` during the first configuration. Give each additional compiler its own directory. This example uses GCC on Linux.
+
+```sh
+cmake --preset debug -B builds/gcc-debug -DCMAKE_CXX_COMPILER=g++
+cmake --build builds/gcc-debug
+ctest --test-dir builds/gcc-debug --output-on-failure --no-tests=error
+```
+
+CI builds with Clang only, so run the whole suite when you use GCC.
+
 For a separate build without tests or Python, use `cmake -S . -B builds/minimal -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF` followed by `cmake --build builds/minimal`.
 
 ## Make Shortcuts
@@ -79,16 +89,20 @@ For a focused analysis after configuring the build, run `./scripts/tidy -p build
 
 ## Investigate a Failure
 
-Use `ctest --preset debug -N` to list tests. For example, isolate four checks that compare CLI results with the running system.
+Use `ctest --preset debug -N` to list tests. For example, isolate the checks that read the running system.
 
 ```sh
-ctest --preset debug -R '^(sample_load|sample_disk|sample_memory|sample_network)$'
+ctest --preset debug -R '^sample_(battery|cpu|disk|load|memory|network)$'
 ```
 
+The tests check capacities and valid ranges. To compare live values, take native readings immediately before and after the sample.
+
+- **CPU.** Sample with a long interval such as `--interval-ms 2000`. On macOS, call `host_processor_info` with `PROCESSOR_CPU_LOAD_INFO` at both ends of the interval and sum the tick deltas across processors. On Linux, use the first line of `/proc/stat`, counting I/O wait and steal as idle time.
 - **Load.** The [load test](../tests/sample_load.py) compares averages only when the host readings before and after the command agree.
 - **Disk.** Compare total bytes with `f_blocks × f_frsize` from `statvfs` on the same path. Available space uses `f_bavail` and can change between calls.
-- **Memory.** Compare total bytes with `hw.memsize` on macOS or `MemTotal` in Linux's `/proc/meminfo` multiplied by 1024.
-- **Network.** Use the loopback interface (`lo0` on macOS or `lo` on Linux). A quiet interval can produce a valid zero rate.
+- **Memory.** Compare total bytes with `hw.memsize` on macOS or `MemTotal` in Linux's `/proc/meminfo` multiplied by 1024. For used bytes on macOS, add `Anonymous pages`, `Pages wired down` and `Pages occupied by compressor` from `vm_stat`. Subtract `Pages purgeable` and multiply by the page size. On Linux, compute `(MemTotal - MemAvailable) * 1024`.
+- **Network.** Use the loopback interface (`lo0` on macOS or `lo` on Linux). A quiet interval can produce a valid zero rate. With steady loopback traffic, compare against byte counter deltas from `netstat -ibn` on macOS or `/proc/net/dev` on Linux.
+- **Battery.** Compare the percentage, charging state and power source with `pmset -g batt` on macOS or `/sys/class/power_supply` on Linux.
 
 | Area | Start With | What to Inspect |
 | --- | --- | --- |
@@ -111,11 +125,13 @@ cmake --build --preset release --target statwell
 
 1. Record the revision, OS, architecture, toolchain, selected metrics, intervals and provider settings. Use a fresh private runtime directory per run as in the [snapshot examples](Snapshot-Protocol.md#cli-examples).
 2. Measure direct sampling and cached reads separately. For the latter, wait for an initial successful reading, then time 30 `snapshot --cached-only` calls against the same daemon. Record failures separately and compare median and tail latency across runs.
-3. For a sustained workload, observe the daemon for 60 seconds with a fixed number of clients. Record CPU time, peak resident memory and changes in metric sequences. Check value ages against `max_age_ms` so repeated reads of a stalled publication cannot masquerade as fresh results.
+3. For a sustained workload, observe the daemon for 60 seconds with a fixed number of clients. For watchers, compare zero, one and several processes, since each one reads the publication independently. Record CPU time, peak resident memory and changes in metric sequences. Check value ages against `max_age_ms` so repeated reads of a stalled publication cannot masquerade as fresh results.
 4. Stop the test daemon and verify that a cached-only read returns 1 with empty output. Remove only the runtime directory created for the run.
 
 ## Check a Release Candidate
 
 Run the full check on a clean checkout of the same revision on both macOS and Linux. Record the compiler and library versions, test counts and any skipped platform checks. Repeat the [first sample](../README.md#build-and-take-a-sample) with the Release binary and validate a direct snapshot and a cached snapshot against the [protocol](Snapshot-Protocol.md). Check that a second publisher cannot take over an active runtime directory. After shutdown, confirm that a new publisher starts with a different instance ID.
+
+To rehearse an upgrade and rollback, run the old, new and old builds in turn as foreground daemons on one temporary runtime directory. Stop each daemon with SIGTERM before starting the next. A cached-only read should return 1 between runs, and each run should publish a new instance ID. Record the revision of each build. Two builds of the same revision do not test a version change.
 
 Before distributing a build, check that it includes the [license](../LICENSE) and that its runtime dependencies are available on the target system. Report any live integrations that remain untested.

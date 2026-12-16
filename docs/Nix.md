@@ -54,8 +54,8 @@ The module is opt-in. Importing it alone leaves the package and service disabled
 }
 ```
 
-Here `statwell` is the input in the enclosing flake's scope. Omit `package` to build with the Home Manager package set. Enabling the module adds the CLI to the user environment and declares a graphical-session launch agent on macOS or a systemd user service on Linux. Do not register the [standalone service](Architecture-Overview.md#user-service-templates) alongside it.
+Here `statwell` is the input in the enclosing flake's scope. Omit `package` to build with the Home Manager package set. Enabling the module adds the CLI to the user environment and declares a launch agent for the graphical login session on macOS or a systemd user service on Linux. Do not register the [standalone service](Architecture-Overview.md#user-service-templates) alongside it.
 
-Set `networkInterface` to enable network readings. Use absolute paths for `diskPath`, `runtimeDir`, `homebrewBin` and `checkupdatesBin`. Readers using a custom runtime directory must select the same path. The default `providers` list is empty. Only enabled [package providers](Package-Providers.md) accept provider-specific cadences. Intervals range from 100 to 3600000 milliseconds and `packageTimeoutMs` ranges from 100 to 60000 milliseconds.
+Set `networkInterface` to enable network readings. Use absolute paths for `diskPath`, `runtimeDir`, `homebrewBin` and `checkupdatesBin`. Readers using a custom runtime directory must select the same path. The default `providers` list is empty. Only enabled [package providers](Package-Providers.md) accept provider-specific cadences. Intervals range from 100 to 3600000 milliseconds and `packageTimeoutMs` ranges from 100 to 60000 milliseconds, with a default of 10000. Raise it if package checks [time out under launchd](Package-Providers.md#deadlines-and-cancellation).
 
 Build and inspect the home generation before activating it. To stop managing the service, set `services.statwell.enable = false` and apply the updated home configuration.

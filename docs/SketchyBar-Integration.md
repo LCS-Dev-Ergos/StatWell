@@ -94,6 +94,9 @@ triggers a reconnect with delays of 1, 2, 4, 8, 16 and then 30 seconds. After
 reconnecting, watch registers again and sends the current record. Subscribers
 should handle repeated records idempotently.
 
+While connected, watch checks the publication every 200 ms. If the publication is
+missing or invalid, or lacks the selected metric, it checks again after 2 seconds.
+
 Compute age from the value timestamp and the current Unix time. With a
 millisecond clock, a value is fresh when it exists and its age is nonnegative
 and less than `max_age_ms`. An expiry trigger carries the same value fields
@@ -112,7 +115,7 @@ foreground process with Ctrl-C and remove the example item with
 
 | Diagnostic or Symptom | Check |
 | --- | --- |
-| `Mach service unavailable` or `Mach delivery failed` | Confirm the bar is running in the same login session and `BAR_NAME` matches its service. Watch retries automatically. |
+| `Mach service unavailable` or `Mach delivery failed` | Confirm the bar is running in the same login session and `BAR_NAME` matches its service. Watch retries automatically. It reads the cache only after reaching the bar, so this message can precede a cache error. |
 | `snapshot absent` or `snapshot read failed: REASON` | Watch keeps retrying, so correct the reported cause without restarting it. To check the cache separately, run `./builds/debug/statwell snapshot --cached-only` with the same runtime directory. Exit 1 with empty output means no active publication. Exit 3 reports a cache or path error. |
 | `selected metric absent` | Check the selected metric against the cached snapshot. Package metrics appear only when their providers are enabled. |
 | The watcher runs but the item is blank | Check the event subscription, script path and SketchyBar CLI availability in the script's environment. CPU can report `error=unavailable` while establishing its first baseline. |

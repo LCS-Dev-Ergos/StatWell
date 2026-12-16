@@ -4,7 +4,7 @@ StatWell is a C++23 library and command-line tool for reading system metrics on 
 
 ## Build and Take a Sample
 
-Use CMake 3.25 or newer, Ninja, Python 3.9 or newer for the tests, and a C++23 toolchain with thread support. CMake checks for `std::jthread`, `std::stop_token` and the `and_then` and `transform` operations on `std::expected`.
+Use CMake 3.25 or newer, Ninja, Python 3.9 or newer for the tests, and a C++23 toolchain with thread support. The project builds with Clang or GCC on macOS and Linux. CMake checks for `std::jthread`, `std::stop_token` and the `and_then` and `transform` operations on `std::expected`.
 
 Run these commands from the checkout root. CMake looks for nlohmann/json 3.12.0 and otherwise downloads the release archive and verifies its SHA-256 digest.
 
@@ -31,7 +31,7 @@ The default output is JSON. This example shows a successful load sample.
 }
 ```
 
-Run `ctest --preset debug` to test the build. See [Build Profiles](docs/Verification.md#build-profiles) for other configurations and [Verification](docs/Verification.md) for the full check.
+Run `ctest --preset debug` to test the build. See [Build Profiles](docs/Verification.md#build-profiles) for other configurations and compilers and [Verification](docs/Verification.md) for the full check.
 
 See [Install StatWell](docs/Architecture-Overview.md#install-statwell) to install the CLI and link the core library from a separate CMake project.
 

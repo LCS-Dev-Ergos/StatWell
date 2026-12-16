@@ -28,7 +28,11 @@ Commands run with the caller's privileges, working directory, and environment. S
 
 `--package-timeout-ms N` sets an output collection deadline of 100 to 60000 ms per provider, with a default of 10000 ms. Cleanup and parsing can extend the total runtime. Each check gets its own deadline, including sequential checks in `sample`. Stdout is capped at 4 MiB per command, and stdin and stderr are redirected to `/dev/null`. The metric reports failures through `error` and `native_code`. A timeout reports `system_failure` with `ETIMEDOUT`, and output above the cap reports `system_failure` with `EOVERFLOW`.
 
+The supplied macOS [launch agents](Architecture-Overview.md#user-service-templates) run as `Background` jobs, so macOS can throttle the daemon and its provider commands. If a check times out under launchd but succeeds in a terminal, raise `--package-timeout-ms` in the agent's arguments.
+
 During a package check, SIGINT, SIGQUIT, SIGTERM, or SIGHUP causes a foreground `sample` or direct `snapshot` to cancel its checks, clean up the child process groups, and re-raise the signal before writing output. The daemon handles these signals by canceling and joining its workers, removing its snapshot, and exiting with status 0. Signals inherited as ignored remain ignored.
+
+Cleanup requires StatWell to handle the signal. After SIGKILL or a crash, a provider command can keep running without a deadline. Find and stop it before starting another check.
 
 ## Cadence, Freshness, and Refresh
 
@@ -43,9 +47,9 @@ Before a provider first completes, its record has `status=unavailable` and `sequ
 | Command | `0` | `1` | `2` | `3` |
 | --- | --- | --- | --- | --- |
 | `sample` | At least one selected metric succeeded and output was written | All selected metrics failed or the output write failed | Invalid arguments | |
-| `snapshot` | Snapshot written, including snapshots with individual metric errors | No active snapshot in `--cached-only` mode, or output write failed | Invalid arguments | Unsafe runtime path or invalid active cache |
+| `snapshot` | Snapshot written, including snapshots with individual metric errors | No active snapshot in `--cached-only` mode, or sampling or output failed | Invalid arguments | Unsafe runtime path or invalid active cache |
 | `daemon` | Clean shutdown | Startup or publication failure | Invalid arguments | |
-| `refresh` | Request queued or coalesced | Daemon absent, provider disabled, or queue error | Invalid arguments | |
+| `refresh` | Request queued or coalesced | Daemon absent, provider disabled, unsafe runtime path, or queue error | Invalid arguments | |
 
 ## Try Both Providers With Fixtures
 
