@@ -1,0 +1,11 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- Sample CPU, memory, load, disk, battery and network metrics on macOS and Linux through the C++23 library or the CLI. Read per-metric results as JSON or key-value lines.
+- Share versioned snapshots through a foreground daemon with independent sampling intervals. Readers can use the active publication, request a cached result only or sample directly when no publication exists.
+- Check Homebrew and Pacman updates on demand or in background workers. Request a refresh without waiting for the next scheduled check.
+- Deliver metric changes to SketchyBar on macOS with `statwell watch`.
+- Install the CLI and core library with CMake, or use the Nix flake. User service templates are available for launchd and systemd.

@@ -90,6 +90,12 @@ The [vector artwork](assets/brand/statwell.svg) contains the original mark and a
 
 To regenerate the icon, run `python3 tools/render-brand.py assets/brand/statwell.svg assets/brand/statwell.icns`. The checked-in file was rendered with `rsvg-convert` from librsvg 2.63.4, Cairo 1.18.6 and ImageMagick 7.1.2-38. Building and testing StatWell does not require these rendering tools.
 
+## Contributing
+
+See the [contribution guide](CONTRIBUTING.md) for development and testing instructions,
+the [security policy](SECURITY.md) for private reporting guidance and the
+[changelog](CHANGELOG.md) for release notes.
+
 ## License
 
-StatWell is distributed under the [MIT License](LICENSE).
+StatWell is distributed under the [MIT License](LICENSE). The core library and CLI also include components listed in the [third-party notices](Third-Party-Notices.txt).
