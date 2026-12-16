@@ -129,8 +129,9 @@ Result<BatterySample> read_linux_battery(int supply, AttributeBuffer& buffer) no
   }
 
   unsigned int percent = 0;
-  const auto end = capacity->data() + capacity->size();
-  const auto parsed = std::from_chars(capacity->data(), end, percent);
+  const auto begin = capacity->data();
+  const auto end = begin + capacity->size();
+  const auto parsed = std::from_chars(begin, end, percent);
   if (parsed.ec != std::errc{} || parsed.ptr != end || percent > 100) {
     return std::unexpected(invalid);
   }

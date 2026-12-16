@@ -154,7 +154,7 @@ void DaemonPackages::start(PackageProvider provider, PackageSnapshotMetric& metr
       const auto duration =
           std::chrono::duration_cast<std::chrono::microseconds>(finished - began).count();
       const std::lock_guard guard(job.mutex);
-      job.completed = Completion{std::move(result), finished, unix_ms(), duration};
+      job.completed = Completion{result, finished, unix_ms(), duration};
     });
     metric.refreshing = true;
   } catch (const std::system_error& error) {
@@ -177,7 +177,7 @@ bool DaemonPackages::poll(PackageProvider provider, PackageSnapshotMetric& metri
   if (job.worker.joinable()) {
     job.worker.join();
   }
-  finish(provider, metric, std::move(*completed));
+  finish(provider, metric, *completed);
   return true;
 }
 

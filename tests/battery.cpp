@@ -84,10 +84,10 @@ public:
   TemporarySupplies(const TemporarySupplies&) = delete;
   TemporarySupplies& operator=(const TemporarySupplies&) = delete;
 
-  void write(std::string_view supply, std::string_view attribute, std::string_view value) const {
-    const auto directory = std::filesystem::path(path_) / supply;
-    std::filesystem::create_directories(directory);
-    std::ofstream file(directory / attribute);
+  void write(const std::filesystem::path& attribute, std::string_view value) const {
+    const auto target = std::filesystem::path(path_) / attribute;
+    std::filesystem::create_directories(target.parent_path());
+    std::ofstream file(target);
     file << value;
     file.close();
     if (!file) {
@@ -114,26 +114,26 @@ bool check_sysfs() {
     return false;
   }
 
-  supplies.write("a-device", "type", "Battery\n");
-  supplies.write("a-device", "scope", "Device\n");
-  supplies.write("b-absent", "type", "Battery\n");
-  supplies.write("b-absent", "present", "0\n");
+  supplies.write("a-device/type", "Battery\n");
+  supplies.write("a-device/scope", "Device\n");
+  supplies.write("b-absent/type", "Battery\n");
+  supplies.write("b-absent/present", "0\n");
   if (!check(reports(supplies.sample(), ErrorCode::unsupported),
              "device-scoped and absent batteries must not stand in for an internal battery")) {
     return false;
   }
 
-  supplies.write("d-later", "type", "Battery\n");
-  supplies.write("d-later", "capacity", "10\n");
-  supplies.write("d-later", "status", "Charging\n");
-  supplies.write("c-main", "type", "Battery\n");
-  supplies.write("c-main", "capacity", " 87 \n");
-  supplies.write("c-main", "status", "Discharging\n");
-  supplies.write("device-charger", "type", "USB\n");
-  supplies.write("device-charger", "scope", "Device\n");
-  supplies.write("device-charger", "online", "1\n");
-  supplies.write("mains", "type", "Mains\n");
-  supplies.write("mains", "online", "0\n");
+  supplies.write("d-later/type", "Battery\n");
+  supplies.write("d-later/capacity", "10\n");
+  supplies.write("d-later/status", "Charging\n");
+  supplies.write("c-main/type", "Battery\n");
+  supplies.write("c-main/capacity", " 87 \n");
+  supplies.write("c-main/status", "Discharging\n");
+  supplies.write("device-charger/type", "USB\n");
+  supplies.write("device-charger/scope", "Device\n");
+  supplies.write("device-charger/online", "1\n");
+  supplies.write("mains/type", "Mains\n");
+  supplies.write("mains/online", "0\n");
 
   const auto discharging = supplies.sample();
   if (!check(discharging && discharging->percent == 87 && !discharging->charging &&
@@ -142,28 +142,28 @@ bool check_sysfs() {
     return false;
   }
 
-  supplies.write("mains", "online", "1\n");
-  supplies.write("c-main", "status", "Charging\n");
+  supplies.write("mains/online", "1\n");
+  supplies.write("c-main/status", "Charging\n");
   const auto charging = supplies.sample();
   if (!check(charging && charging->percent == 87 && charging->charging && charging->external_power,
              "report charging and online system power separately")) {
     return false;
   }
 
-  supplies.write("c-main", "capacity", "101\n");
+  supplies.write("c-main/capacity", "101\n");
   if (!check(reports(supplies.sample(), ErrorCode::invalid_input),
              "reject capacity above 100 percent")) {
     return false;
   }
 
-  supplies.write("c-main", "capacity", "87" + std::string(256, ' '));
+  supplies.write("c-main/capacity", "87" + std::string(256, ' '));
   if (!check(reports(supplies.sample(), ErrorCode::invalid_input),
              "reject oversized records instead of parsing a truncated value")) {
     return false;
   }
 
-  supplies.write("c-main", "capacity", "87\n");
-  supplies.write("c-main", "status", "invalid\n");
+  supplies.write("c-main/capacity", "87\n");
+  supplies.write("c-main/status", "invalid\n");
   if (!check(reports(supplies.sample(), ErrorCode::invalid_input),
              "reject an unrecognized battery status")) {
     return false;

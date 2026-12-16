@@ -60,6 +60,11 @@ private:
   int value_{-1};
 };
 
+struct OutputPipe {
+  FileDescriptor reader;
+  FileDescriptor writer;
+};
+
 int make_pipe(FileDescriptor& read_end, FileDescriptor& write_end) noexcept {
   int descriptors[2];
 #if defined(__APPLE__)
@@ -225,10 +230,9 @@ struct SpawnOptions {
 };
 
 int launch(const char* executable, char* const* argv, char* const* environment,
-           FileDescriptor& output_read, FileDescriptor& output_write, FileDescriptor&,
-           ChildProcess& child) noexcept {
+           const OutputPipe& output, FileDescriptor&, ChildProcess& child) noexcept {
   SpawnOptions options;
-  if (const int code = options.configure(output_read.get(), output_write.get()); code != 0) {
+  if (const int code = options.configure(output.reader.get(), output.writer.get()); code != 0) {
     return code;
   }
   pid_t pid = -1;
@@ -317,8 +321,14 @@ int close_inherited() noexcept {
   }
 }
 
+struct ChildStreams {
+  int output;
+  int error;
+};
+
 [[noreturn]] void exec_child(const char* executable, char* const* argv, char* const* environment,
-                             int output_fd, int error_fd) noexcept {
+                             ChildStreams streams) noexcept {
+  const auto [output_fd, error_fd] = streams;
   if (setpgid(0, 0) < 0 || dup2(output_fd, STDOUT_FILENO) < 0) {
     child_failed(error_fd, errno);
   }
@@ -351,8 +361,8 @@ int close_inherited() noexcept {
   child_failed(child_error_fd, errno);
 }
 
-int launch(const char* executable, char* const* argv, char* const* environment, FileDescriptor&,
-           FileDescriptor& output_write, FileDescriptor& error_read, ChildProcess& child) noexcept {
+int launch(const char* executable, char* const* argv, char* const* environment,
+           const OutputPipe& output, FileDescriptor& error_read, ChildProcess& child) noexcept {
   FileDescriptor error_write;
   if (const int code = make_pipe(error_read, error_write); code != 0) {
     return code;
@@ -366,11 +376,10 @@ int launch(const char* executable, char* const* argv, char* const* environment, 
     return mask_code;
   }
 
-  const int output_fd = output_write.get();
-  const int error_fd = error_write.get();
+  const ChildStreams streams{.output = output.writer.get(), .error = error_write.get()};
   const auto pid = fork();
   if (pid == 0) {
-    exec_child(executable, argv, environment, output_fd, error_fd);
+    exec_child(executable, argv, environment, streams);
   }
   const int fork_code = pid < 0 ? errno : 0;
   int group_code = 0;
@@ -544,10 +553,9 @@ ProcessResult run_package_process(const std::string& executable,
     environment = child_environment.data();
   }
 
-  FileDescriptor output_read;
-  FileDescriptor output_write;
+  OutputPipe output;
   FileDescriptor error_read;
-  if (const int code = make_pipe(output_read, output_write); code != 0) {
+  if (const int code = make_pipe(output.reader, output.writer); code != 0) {
     return failure(ProcessStatus::system_failure, code);
   }
 
@@ -559,15 +567,15 @@ ProcessResult run_package_process(const std::string& executable,
   }
 
   ChildProcess child;
-  if (const int code = launch(executable.c_str(), argv.data(), environment, output_read,
-                              output_write, error_read, child);
+  if (const int code =
+          launch(executable.c_str(), argv.data(), environment, output, error_read, child);
       code != 0) {
     return failure(ProcessStatus::spawn_failed, code);
   }
-  output_write.reset();
+  output.writer.reset();
 
   ProcessResult result{ProcessStatus::system_failure, {}};
-  collect(child, max_output, deadline, stop, result, output_read.get(), error_read.get());
+  collect(child, max_output, deadline, stop, result, output.reader.get(), error_read.get());
   if (const int code = child.finish(); code != 0) {
     result.status = ProcessStatus::system_failure;
     result.exit_code = -1;

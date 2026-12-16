@@ -144,7 +144,7 @@ SampleBatch detail::sample_with_sources(const SampleOptions& options,
   std::vector<MetricReading> readings;
   readings.reserve(metric_count);
   if (selected(Metric::cpu)) {
-    append(readings, Metric::cpu, std::move(cpu), cpu_measurement);
+    append(readings, Metric::cpu, cpu, cpu_measurement);
   }
   if (selected(Metric::memory)) {
     append_gauge(readings, Metric::memory, sources, sources.read_memory);
@@ -160,7 +160,7 @@ SampleBatch detail::sample_with_sources(const SampleOptions& options,
     append_gauge(readings, Metric::battery, sources, sources.read_battery);
   }
   if (selected(Metric::network)) {
-    append(readings, Metric::network, std::move(network), network_measurement);
+    append(readings, Metric::network, network, network_measurement);
   }
 
   return {unix_ms(sources.capture_time()), std::move(readings)};
