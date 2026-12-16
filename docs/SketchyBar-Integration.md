@@ -50,8 +50,9 @@ Run the foreground watcher from the checkout root in a second terminal.
 Set `BAR_NAME` in the watcher's environment when the bar uses a different
 service name, and target that bar when configuring its item. Bar and event names
 must be 1 to 64 ASCII letters, digits, underscores, dots or hyphens, with no
-leading `--`. When using `--runtime-dir PATH`, pass the same owner-only path to
-the daemon and watcher.
+leading `--`. When using `--runtime-dir PATH`, pass the same absolute, owner-only
+path to the daemon and watcher. Watch exits with status 2 if the selected or
+default runtime directory is relative.
 
 The system metrics are `cpu`, `memory`, `load`, `disk`, `battery` and `network`.
 Select the filesystem or network interface on the daemon with `--disk-path` or
@@ -112,7 +113,7 @@ foreground process with Ctrl-C and remove the example item with
 | Diagnostic or Symptom | Check |
 | --- | --- |
 | `Mach service unavailable` or `Mach delivery failed` | Confirm the bar is running in the same login session and `BAR_NAME` matches its service. Watch retries automatically. |
-| `snapshot absent` or `snapshot read failed` | Run `./builds/debug/statwell snapshot --cached-only` with the same runtime directory. Exit 1 with empty output means no active publication. Exit 3 reports a cache or path error. |
+| `snapshot absent` or `snapshot read failed: REASON` | Watch keeps retrying, so correct the reported cause without restarting it. To check the cache separately, run `./builds/debug/statwell snapshot --cached-only` with the same runtime directory. Exit 1 with empty output means no active publication. Exit 3 reports a cache or path error. |
 | `selected metric absent` | Check the selected metric against the cached snapshot. Package metrics appear only when their providers are enabled. |
 | The watcher runs but the item is blank | Check the event subscription, script path and SketchyBar CLI availability in the script's environment. CPU can report `error=unavailable` while establishing its first baseline. |
-| Exit status 2 | Check `./builds/debug/statwell watch --help`, both names and the platform. |
+| Exit status 2 | Check `./builds/debug/statwell watch --help`, both names, the runtime directory and the platform. |

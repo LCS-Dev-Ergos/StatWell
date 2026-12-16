@@ -67,6 +67,42 @@ def wait_snapshot(runtime, daemon):
     raise AssertionError("Daemon did not publish CPU data")
 
 
+def wait_diagnostic(watcher, expected, timeout=5):
+    received = b""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if expected in received:
+            return
+        assert watcher.poll() is None, received
+        if select.select([watcher.stderr], [], [], 0.1)[0]:
+            received += os.read(watcher.stderr.fileno(), 65_536)
+    raise AssertionError(f"Expected {expected!r} in {received!r}")
+
+
+def check_cache_recovery(binary, receiver_binary, parent):
+    """A fixable cache failure names its cause and watching resumes after the repair."""
+    runtime = parent / "unsafe"
+    runtime.mkdir()
+    runtime.chmod(0o755)
+    name = "statwell_test_" + uuid.uuid4().hex
+    with process([receiver_binary, name], stdout=subprocess.PIPE) as receiver:
+        messages = ReceiverMessages(receiver)
+        messages.wait(lambda message: message == "READY")
+        watcher_command = [binary, "watch", "--metric", "cpu", "--event", "test_event"]
+        with process(
+            [*watcher_command, "--runtime-dir", str(runtime)],
+            env={**os.environ, "BAR_NAME": name},
+            stdout=subprocess.DEVNULL,
+        ) as watcher:
+            wait_diagnostic(watcher, b"snapshot read failed: runtime directory requires")
+            runtime.chmod(0o700)
+            with process(
+                [binary, "daemon", "--runtime-dir", str(runtime)], stdout=subprocess.DEVNULL
+            ):
+                messages.wait(lambda message: event_fields(message).get("status") == "ok")
+                wait_diagnostic(watcher, b"delivery recovered")
+
+
 def main():
     binary = sys.argv[1]
     command = [binary, "watch", "--metric", "cpu", "--event", "test_event"]
@@ -84,6 +120,16 @@ def main():
         )
         assert invalid.returncode == 2
         assert not invalid.stdout
+    # No service exists under this name, so the path has to be rejected before any lookup.
+    for options, environment in (
+        (["--runtime-dir", "relative"], {}),
+        ([], {"TMPDIR": "relative", "XDG_RUNTIME_DIR": "relative"}),
+    ):
+        relative = subprocess.run(
+            [*command, *options], env={**isolated, **environment}, capture_output=True, timeout=3
+        )
+        assert (relative.returncode, relative.stdout) == (2, b"")
+        assert relative.stderr == b"statwell: runtime directory requires an absolute path\n"
     if sys.platform != "darwin":
         result = subprocess.run(command, capture_output=True, text=True, timeout=3)
         assert result.returncode == 2
@@ -105,6 +151,7 @@ def main():
     assert saturated.stdout == b"--add|event|test_event||\n" * 2
     name = isolated["BAR_NAME"]
     with tempfile.TemporaryDirectory(prefix="statwell-watch-") as directory:
+        check_cache_recovery(binary, receiver_binary, Path(directory))
         runtime = Path(directory) / "runtime"
         daemon_command = [binary, "daemon", "--runtime-dir", str(runtime)]
         command.extend(["--runtime-dir", str(runtime)])

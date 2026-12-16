@@ -17,6 +17,7 @@
 #include <exception>
 #include <iostream>
 #include <optional>
+#include <string>
 #include <thread>
 #include <utility>
 
@@ -47,7 +48,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
   watch::SketchyBarSender sender(bar);
   watch::DeliveryState delivery;
   const auto registration = watch::registration_arguments(selection.event);
-  std::string_view last_diagnostic;
+  std::string last_diagnostic;
   const auto report = [&last_diagnostic](std::string_view message) {
     if (last_diagnostic != message) {
       std::cerr << "statwell watch: " << message << '\n';
@@ -69,8 +70,8 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
     std::optional<CachedSnapshot> cached;
     try {
       cached = read_cached_snapshot(runtime_directory);
-    } catch (const std::exception&) {
-      report("snapshot read failed; waiting for recovery");
+    } catch (const std::exception& error) {
+      report(std::string("snapshot read failed: ") + error.what() + "; waiting for recovery");
       std::this_thread::sleep_for(std::chrono::seconds{2});
       continue;
     }
@@ -95,7 +96,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
       delivery.delivered(std::move(event->identity));
       if (!last_diagnostic.empty()) {
         std::cerr << "statwell watch: delivery recovered\n";
-        last_diagnostic = {};
+        last_diagnostic.clear();
       }
     }
     std::this_thread::sleep_for(std::chrono::milliseconds{200});
@@ -105,7 +106,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
 } // namespace
 
 int cli::run_watch_command(int argc, char** argv) {
-  std::string_view runtime_directory;
+  std::string runtime_directory;
   WatchSelection selection;
   for (int index = 2; index < argc; ++index) {
     const std::string_view option = argv[index];
@@ -130,10 +131,17 @@ int cli::run_watch_command(int argc, char** argv) {
   if (!watch::valid_selection(selection)) {
     return invalid_arguments();
   }
+  if (runtime_directory.empty()) {
+    runtime_directory = default_runtime_directory();
+  }
+  // Retrying cannot repair a relative path, and a missing bar would hide the cause.
+  if (!runtime_directory.starts_with('/')) {
+    std::cerr << "statwell: runtime directory requires an absolute path\n";
+    return 2;
+  }
 #if defined(__APPLE__)
   return run_watch(runtime_directory, selection);
 #else
-  static_cast<void>(runtime_directory);
   std::cerr << "statwell: SketchyBar Mach watch is available on macOS only\n";
   return 2;
 #endif
