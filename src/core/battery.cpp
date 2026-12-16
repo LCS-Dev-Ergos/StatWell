@@ -17,6 +17,7 @@
 
 #include <optional>
 #elif defined(__linux__)
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <charconv>
@@ -235,7 +236,7 @@ Result<BatterySample> detail::sample_linux_battery(const char* power_supply_path
     if (name.size() >= selected_name.size()) {
       return std::unexpected(invalid);
     }
-    name.copy(selected_name.data(), name.size());
+    std::copy(name.begin(), name.end(), selected_name.begin());
     selected_name[name.size()] = '\0';
     selected = read_linux_battery(supply.get(), buffer);
   }
