@@ -29,6 +29,7 @@ public:
   explicit SketchyBarSender(std::string_view bar_name);
   SketchyBarSender(const SketchyBarSender&) = delete;
   SketchyBarSender& operator=(const SketchyBarSender&) = delete;
+  /// Release any cached Mach send right.
   ~SketchyBarSender();
 
   /// Borrow arguments for one send with a 100 ms Mach timeout. True means the kernel

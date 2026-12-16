@@ -102,7 +102,7 @@ struct SampleBatch {
 /// An out-of-range interval or missing network interface reports invalid_input for the affected
 /// metrics. Each other selected probe supplies its own result, even when another probe fails.
 /// @param options Borrowed selection and probe settings, used synchronously.
-/// @return An owned batch with no readings when the selection is empty.
+/// @return An owned batch of selected readings, empty when nothing is selected.
 /// @note This call can block for the shared interval and the time spent in native probes.
 [[nodiscard]] SampleBatch sample(const SampleOptions& options = {});
 } // namespace statwell

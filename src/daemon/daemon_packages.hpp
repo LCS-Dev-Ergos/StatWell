@@ -36,6 +36,7 @@ public:
   /// Collect results and start due jobs. Return true if publication is needed.
   [[nodiscard]] bool tick(Snapshot& snapshot, std::chrono::steady_clock::time_point now);
   /// Coalesce requests for an enabled provider, including while its worker is busy.
+  /// Return false after shutdown or when the provider is disabled.
   [[nodiscard]] bool request(PackageProvider provider) noexcept;
   /// Permanently disable scheduling, cancel all jobs and join before returning.
   void stop();

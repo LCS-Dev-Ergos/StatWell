@@ -20,10 +20,12 @@
 #include <variant>
 
 namespace statwell {
+/// Largest accepted encoded document, in bytes.
 inline constexpr std::size_t snapshot_max_bytes = std::size_t{128} * 1'024;
 
 using SnapshotValue = std::variant<MetricValue, PackageCounts>;
 
+/// Latest attempt and optional retained value, which may predate the attempt.
 struct DecodedSnapshotMetric {
   SampleAttempt attempt;
   std::int64_t value_at_unix_ms;
@@ -33,6 +35,7 @@ struct DecodedSnapshotMetric {
   std::optional<SnapshotValue> value;
 };
 
+/// Validated version-one records keyed by their protocol names.
 struct DecodedSnapshot {
   std::string instance_id;
   std::uint64_t sequence;
@@ -40,10 +43,9 @@ struct DecodedSnapshot {
   std::map<std::string, DecodedSnapshotMetric, std::less<>> metrics;
 };
 
-// Borrows the document during parsing and returns an owning copy of the known metrics.
-// Rejects malformed or incompatible records with invalid_input. All six system metrics are
-// required. Package counts are optional. Unknown fields and metrics are skipped after JSON
-// parsing, so their contents must also parse within the numeric and nesting limits.
-// The input limit is inclusive and nesting is limited to 32 containers.
+/// Validate all six required system metrics and any recognized package counts.
+/// Unknown fields and metrics are skipped only after JSON parsing succeeds.
+/// @param document Borrowed JSON of at most snapshot_max_bytes and 32 nested containers.
+/// @return An owned snapshot or invalid_input for malformed or incompatible records.
 [[nodiscard]] Result<DecodedSnapshot> decode_snapshot(std::string_view document);
 } // namespace statwell

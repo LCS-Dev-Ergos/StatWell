@@ -15,6 +15,7 @@
 #include <string_view>
 
 namespace statwell {
+/// Exact published bytes and the owned result of validating those bytes.
 struct CachedSnapshot {
   std::string content;
   DecodedSnapshot decoded;
@@ -30,21 +31,31 @@ struct PinnedSnapshot {
   [[nodiscard]] bool active() const;
 };
 
-/// Return no value without a live publication. Invalid paths or snapshot data raise errors.
+/// Pin the directory and lease while reading a publication. An empty path selects the default.
+/// @return An owning snapshot and handles, or no value if the publisher or publication is absent.
+/// @throws std::runtime_error On unsafe paths, I/O errors or invalid data under a live lease.
 [[nodiscard]] std::optional<PinnedSnapshot> pin_cached_snapshot(std::string_view runtime_dir = {});
 
-// An empty result means there is no active publication. Invalid paths and files raise errors.
+/// Read through pin_cached_snapshot() and release the handles before returning.
+/// A successful read establishes neither freshness nor continued publisher availability.
 [[nodiscard]] std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir = {});
 
+/// Single publisher owning the directory and lease until destruction.
 class SnapshotStore {
 public:
-  // Pins the private directory and holds the exclusive daemon lock for this lifetime.
+  /// Acquire the lease and clear stale publication state before accepting writes.
+  /// @param runtime_dir Borrowed directory path, empty for the platform default.
+  /// @throws std::runtime_error On a competing publisher, an unsafe path or an I/O failure.
   explicit SnapshotStore(std::string_view runtime_dir = {});
 
+  /// Validate the borrowed document and atomically replace the publication under the lease.
+  /// @throws std::runtime_error On lease loss, invalid content or a filesystem failure.
   void publish(std::string_view content) const;
+  /// Remove the current publication without releasing the lease. Absence is harmless.
+  /// @throws std::runtime_error On lease loss or failure to remove an existing entry.
   void remove_snapshot() const;
 
-  // Borrowed from the owning store for descriptor-relative operations.
+  /// Borrowed from the owning store for descriptor-relative operations.
   [[nodiscard]] int directory_fd() const noexcept;
 
 private:

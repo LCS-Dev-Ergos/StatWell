@@ -26,12 +26,14 @@ struct WatchSelection {
 namespace watch {
 enum class Freshness : std::uint8_t { current, future, expired };
 
+/// Delivery key for a single watch. A freshness transition can occur without a new sample.
 struct EventIdentity {
   std::string instance;
   std::uint64_t sequence;
   Freshness freshness;
   bool refreshing;
 
+  /// Compare the publisher, attempt sequence, freshness and refresh flag.
   bool operator==(const EventIdentity&) const = default;
 };
 
