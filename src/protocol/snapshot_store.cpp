@@ -310,7 +310,14 @@ bool PinnedSnapshot::active() const {
   fail_runtime_operation("recheck snapshot publication", errno);
 }
 
-std::optional<PinnedSnapshot> pin_cached_snapshot(std::string_view runtime_dir) {
+namespace {
+struct PublicationHandles {
+  RuntimeFd directory;
+  RuntimeFd lease;
+};
+
+std::optional<PublicationHandles> read_publication(std::string_view runtime_dir,
+                                                   CachedSnapshot& cached) {
   auto directory = open_directory(runtime_dir, DirectoryMode::existing);
   if (directory.get() < 0) {
     return std::nullopt;
@@ -335,23 +342,47 @@ std::optional<PinnedSnapshot> pin_cached_snapshot(std::string_view runtime_dir) 
     fail_runtime_operation("open snapshot", errno);
   }
   auto content = read_document(file.get());
-  auto decoded = decode_snapshot(content);
+  // read_document rejects empty files, so the initial empty cache always misses.
+  if (cached.content != content) {
+    auto decoded = decode_snapshot(content);
+    if (!decoded) {
+      if (!daemon_active(directory, lock.get())) {
+        return std::nullopt;
+      }
+      throw std::runtime_error("snapshot schema is unsupported or invalid");
+    }
+    cached = CachedSnapshot{std::move(content), std::move(*decoded)};
+  }
   if (!daemon_active(directory, lock.get())) {
     return std::nullopt;
   }
-  if (!decoded) {
-    throw std::runtime_error("snapshot schema is unsupported or invalid");
+  return PublicationHandles{std::move(directory), std::move(lock)};
+}
+} // namespace
+
+std::optional<PinnedSnapshot> pin_cached_snapshot(std::string_view runtime_dir) {
+  CachedSnapshot cached{};
+  auto handles = read_publication(runtime_dir, cached);
+  if (!handles) {
+    return std::nullopt;
   }
-  return PinnedSnapshot{CachedSnapshot{std::move(content), std::move(*decoded)},
-                        std::move(directory), std::move(lock)};
+  return PinnedSnapshot{std::move(cached), std::move(handles->directory),
+                        std::move(handles->lease)};
 }
 
 std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir) {
-  auto pinned = pin_cached_snapshot(runtime_dir);
-  if (!pinned) {
+  CachedSnapshot cached{};
+  if (!read_publication(runtime_dir, cached)) {
     return std::nullopt;
   }
-  return std::move(pinned->cache);
+  return cached;
+}
+
+const DecodedSnapshot* SnapshotReader::read(std::string_view runtime_dir) {
+  if (!read_publication(runtime_dir, cached_)) {
+    return nullptr;
+  }
+  return &cached_.decoded;
 }
 
 SnapshotStore::SnapshotStore(std::string_view runtime_dir)

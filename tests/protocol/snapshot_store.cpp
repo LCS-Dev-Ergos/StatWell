@@ -92,6 +92,7 @@ void check_lease_and_publication(const fs::path& root) {
   const auto runtime = root / "lease";
   const auto document_path = runtime / "snapshot.json";
   const auto first = snapshot_document(1);
+  statwell::SnapshotReader reader;
   expect(!read_cached_snapshot(runtime.string()) && !fs::exists(runtime),
          "An absent runtime directory is a cache miss without creation");
 
@@ -104,6 +105,10 @@ void check_lease_and_publication(const fs::path& root) {
     const auto cached = read_cached_snapshot(runtime.string());
     expect(cached && cached->content == first && cached->decoded.sequence == 1,
            "The active lease exposes a fully decoded publication");
+    const auto* initial = reader.read(runtime.string());
+    expect(initial && initial->sequence == 1, "The polling reader missed the first publication");
+    const auto* repeated = reader.read(runtime.string());
+    expect(repeated && repeated->sequence == 1, "An unchanged publication disappeared");
     const auto mode = fs::status(document_path).permissions();
     expect(mode == (fs::perms::owner_read | fs::perms::owner_write),
            "The snapshot file does not use group or other permissions");
@@ -111,8 +116,21 @@ void check_lease_and_publication(const fs::path& root) {
                     "The writer accepted an invalid document");
     const auto preserved = read_cached_snapshot(runtime.string());
     expect(preserved && preserved->content == first, "A rejected publication preserves the cache");
+
+    write_fixture(document_path, first, 0644);
+    expect_rejected([&] { (void)reader.read(runtime.string()); },
+                    "Identical bytes bypassed the permission check");
+    auto changed = first;
+    changed.front() = '!';
+    write_fixture(document_path, changed);
+    expect_rejected([&] { (void)reader.read(runtime.string()); },
+                    "A same-size invalid edit reused a previous decode");
+    owner.publish(snapshot_document(2));
+    const auto* updated = reader.read(runtime.string());
+    expect(updated && updated->sequence == 2, "The reader missed a replacement after recovery");
   }
 
+  expect(!reader.read(runtime.string()), "The reader reused a publication after lease loss");
   expect(fs::exists(document_path) && !read_cached_snapshot(runtime.string()),
          "An idle lock hides the previous publication");
   SnapshotStore successor(runtime.string());

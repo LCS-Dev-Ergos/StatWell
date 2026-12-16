@@ -94,7 +94,9 @@ triggers a reconnect with delays of 1, 2, 4, 8, 16 and then 30 seconds. After
 reconnecting, watch registers again and sends the current record. Subscribers
 should handle repeated records idempotently.
 
-While connected, watch checks the publication every 200 ms. If the publication is
+While connected, watch checks the publication every 200 ms. Each poll checks the
+lease and file permissions and reads the snapshot. When its bytes are unchanged,
+watch reuses the decoded snapshot and still evaluates freshness. If the publication is
 missing or invalid, or lacks the selected metric, it checks again after 2 seconds.
 
 Compute age from the value timestamp and the current Unix time. With a

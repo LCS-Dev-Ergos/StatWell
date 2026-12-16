@@ -40,6 +40,18 @@ struct PinnedSnapshot {
 /// A successful read establishes neither freshness nor continued publisher availability.
 [[nodiscard]] std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir = {});
 
+/// Retain one validated document between polls without holding files or a lease open.
+class SnapshotReader {
+public:
+  /// Recheck the runtime path, lease and file on every read. Only identical bytes reuse a decode.
+  /// @return A view valid until the next read or destruction, or nullptr on a cache miss.
+  /// @throws std::runtime_error Under the same conditions as pin_cached_snapshot().
+  [[nodiscard]] const DecodedSnapshot* read(std::string_view runtime_dir);
+
+private:
+  CachedSnapshot cached_{};
+};
+
 /// Single publisher owning the directory and lease until destruction.
 class SnapshotStore {
 public:

@@ -16,7 +16,6 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
-#include <optional>
 #include <string>
 #include <thread>
 #include <utility>
@@ -46,6 +45,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
   }
 
   watch::SketchyBarSender sender(bar);
+  SnapshotReader reader;
   watch::DeliveryState delivery;
   const auto registration = watch::registration_arguments(selection.event);
   std::string last_diagnostic;
@@ -67,9 +67,9 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
       delivery.registered(now);
     }
 
-    std::optional<CachedSnapshot> cached;
+    const DecodedSnapshot* cached = nullptr;
     try {
-      cached = read_cached_snapshot(runtime_directory);
+      cached = reader.read(runtime_directory);
     } catch (const std::exception& error) {
       report(std::string("snapshot read failed: ") + error.what() + "; waiting for recovery");
       std::this_thread::sleep_for(std::chrono::seconds{2});
@@ -81,7 +81,7 @@ int run_watch(std::string_view runtime_directory, const WatchSelection& selectio
       continue;
     }
 
-    auto event = watch::project_event(cached->decoded, selection, unix_ms());
+    auto event = watch::project_event(*cached, selection, unix_ms());
     if (!event) {
       report("selected metric absent; waiting for publication");
       std::this_thread::sleep_for(std::chrono::seconds{2});
