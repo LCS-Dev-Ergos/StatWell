@@ -121,6 +121,62 @@ def check_cache_recovery(binary: str, receiver_binary: str, parent: Path) -> Non
                 wait_diagnostic(watcher, b"delivery recovered")
 
 
+def check_partial_delivery(binary: str, receiver: str, runtime: Path) -> None:
+    """Fill the queue mid-batch and require registration and replay in order."""
+    name = "statwell_test_" + uuid.uuid4().hex
+    feeds = ("disk", "load", "cpu")
+    command = [binary, "watch", "--runtime-dir", str(runtime)]
+    for metric in feeds:
+        command.extend(["--metric", metric, "--event", metric])
+    with process([receiver, name, "--pause"], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as bar:
+        messages = ReceiverMessages(bar)
+        messages.wait(lambda line: line == "READY")
+        with process(
+            command, env={**os.environ, "BAR_NAME": name}, stdout=subprocess.DEVNULL
+        ) as watcher:
+            wait_diagnostic(watcher, b"Mach delivery failed")
+            assert bar.stdin is not None
+            bar.stdin.write(b"g")
+            bar.stdin.flush()
+            for batch in (feeds[:1], feeds):
+                for metric in feeds:
+                    assert messages.wait(bool) == f"--add|event|{metric}||"
+                for metric in batch:
+                    assert event_fields(messages.wait(bool), metric)
+            wait_diagnostic(watcher, b"delivery recovered")
+
+
+def check_missing_provider(binary: str, receiver: str, runtime: Path) -> None:
+    """Stop the publisher after a missing metric and observe the slower cache retry."""
+    name = "statwell_test_" + uuid.uuid4().hex
+    command = [
+        binary,
+        "watch",
+        "--metric",
+        "pacman",
+        "--event",
+        "missing",
+        "--runtime-dir",
+        str(runtime),
+    ]
+    with process([receiver, name], stdout=subprocess.PIPE) as bar:
+        ReceiverMessages(bar).wait(lambda line: line == "READY")
+        with process(
+            [binary, "daemon", "--runtime-dir", str(runtime)], stdout=subprocess.DEVNULL
+        ) as daemon:
+            wait_snapshot(runtime, daemon)
+            with process(
+                command, env={**os.environ, "BAR_NAME": name}, stdout=subprocess.DEVNULL
+            ) as watcher:
+                wait_diagnostic(
+                    watcher, b"selected metric absent; waiting for publication (pacman)"
+                )
+                start = time.monotonic()
+                daemon.terminate()
+                wait_diagnostic(watcher, b"snapshot absent")
+                assert time.monotonic() - start >= 1.5
+
+
 def main() -> int:
     """Check watch argument errors and platform-specific delivery behavior."""
     binary = sys.argv[1]
@@ -175,6 +231,7 @@ def main() -> int:
     name = isolated["BAR_NAME"]
     with tempfile.TemporaryDirectory(prefix="statwell-watch-") as directory:
         check_cache_recovery(binary, receiver_binary, Path(directory))
+        check_missing_provider(binary, receiver_binary, Path(directory) / "missing")
         runtime = Path(directory) / "runtime"
         daemon_command = [binary, "daemon", "--runtime-dir", str(runtime)]
         command.extend(["--runtime-dir", str(runtime)])
@@ -183,6 +240,7 @@ def main() -> int:
         command.extend(["--metric", "load", "--event", "load_event"])
         with process(daemon_command, stdout=subprocess.DEVNULL) as daemon:
             snapshot = wait_snapshot(runtime, daemon)
+            check_partial_delivery(binary, receiver_binary, runtime)
             with process(command, env=isolated, stdout=subprocess.DEVNULL) as watcher:
                 time.sleep(0.2)
                 assert watcher.poll() is None, "Watcher exited before the receiver registered"

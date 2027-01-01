@@ -64,11 +64,15 @@ public:
     return registered_;
   }
 
+  bool set_queue_limit(mach_port_msgcount_t limit) const {
+    mach_port_limits_t limits{limit};
+    return ::mach_port_set_attributes(::mach_task_self(), port_, MACH_PORT_LIMITS_INFO,
+                                      reinterpret_cast<mach_port_info_t>(&limits),
+                                      MACH_PORT_LIMITS_INFO_COUNT) == KERN_SUCCESS;
+  }
+
   bool check_timeout(std::string_view suffix) const {
-    mach_port_limits_t limits{1};
-    if (::mach_port_set_attributes(::mach_task_self(), port_, MACH_PORT_LIMITS_INFO,
-                                   reinterpret_cast<mach_port_info_t>(&limits),
-                                   MACH_PORT_LIMITS_INFO_COUNT) != KERN_SUCCESS) {
+    if (!set_queue_limit(1)) {
       return false;
     }
     const auto references = [this] {
@@ -139,7 +143,8 @@ private:
 } // namespace
 
 int main(int argc, char** argv) try {
-  if (argc != 2 && !(argc == 3 && std::string_view(argv[2]) == "--test-timeout")) {
+  const std::string_view mode = argc == 3 ? argv[2] : "";
+  if (argc != 2 && mode != "--test-timeout" && mode != "--pause") {
     return 2;
   }
   const std::string_view name(argv[1]);
@@ -152,12 +157,19 @@ int main(int argc, char** argv) try {
     std::cerr << "Synthetic Mach service registration failed\n";
     return 1;
   }
-  if (argc == 3) {
+  if (mode == "--test-timeout") {
     return fixture.check_timeout(name) ? 0 : 1;
+  }
+  // Hold three registrations and one trigger until the next send times out.
+  if (mode == "--pause" && !fixture.set_queue_limit(4)) {
+    return 1;
   }
   std::signal(SIGINT, stop);
   std::signal(SIGTERM, stop);
   std::cout << "READY\n" << std::flush;
+  if (mode == "--pause" && std::cin.get() != 'g') {
+    return 1;
+  }
   while (stopped == 0) {
     if (!fixture.receive()) {
       std::cerr << "Synthetic Mach receiver failed\n";

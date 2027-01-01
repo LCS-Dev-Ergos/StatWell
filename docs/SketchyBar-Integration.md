@@ -108,8 +108,15 @@ available. It sends again when the publisher instance, metric sequence, refresh
 state or freshness changes. It registers and replays the current record about
 every 30 seconds, including for items that subscribe late. A Mach failure
 triggers a reconnect with delays of 1, 2, 4, 8, 16 and then 30 seconds. After
-reconnecting, watch registers again and sends the current record. Subscribers
-should handle repeated records idempotently.
+reconnecting, watch registers all events again and replays every available
+record, including any delivered before a failure partway through a batch.
+Subscribers should handle repeated records idempotently.
+
+During a bar restart, a send to the old service can fail before the new
+service becomes available. A surviving watcher logs `delivery recovered` after
+a successful batch. If the bar replaces the watcher too, the new process
+starts with no error history. Check that events resume before treating the
+previous process's last diagnostic as an ongoing failure.
 
 On detecting [system resume](Snapshot-Protocol.md#system-sleep-and-resume),
 the watcher registers all events again at the next loop iteration. An existing
