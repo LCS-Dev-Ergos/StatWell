@@ -89,6 +89,7 @@ target_link_libraries(statwell_daemon PUBLIC statwell_protocol PRIVATE Threads::
 
 add_library(statwell_watch STATIC
   src/watch/sketchybar_mach.cpp
+  src/watch/snapshot_wait.cpp
   src/watch/watch_state.cpp)
 statwell_configure_target(statwell_watch)
 target_include_directories(statwell_watch PRIVATE src)

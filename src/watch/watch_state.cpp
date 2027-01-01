@@ -9,6 +9,7 @@
 
 #include "protocol/metric_fields.hpp"
 
+#include <algorithm>
 #include <iomanip>
 #include <locale>
 #include <sstream>
@@ -16,19 +17,32 @@
 
 namespace statwell::watch {
 namespace {
-Freshness freshness(const DecodedSnapshotMetric& metric, std::int64_t now_ms) noexcept {
+using namespace std::chrono_literals;
+
+struct FreshnessCheck {
+  Freshness state;
+  std::chrono::milliseconds delay;
+};
+
+FreshnessCheck freshness(const DecodedSnapshotMetric& metric, std::int64_t now_ms) noexcept {
   if (metric.value_at_unix_ms <= 0 || metric.max_age_ms <= 0) {
-    return Freshness::current;
+    return {Freshness::current, 1s};
   }
   if (now_ms < metric.value_at_unix_ms) {
-    return Freshness::future;
+    const auto delay =
+        now_ms < 0 ? 1'000 : std::min<std::int64_t>(metric.value_at_unix_ms - now_ms, 1'000);
+    return {Freshness::future, std::chrono::milliseconds{delay}};
   }
+  // Subtract before adding the Lua grace period to avoid overflowing large timestamps.
   const auto age = now_ms - metric.value_at_unix_ms;
-  // SketchyBar's Lua consumers round wall time to seconds when checking freshness.
-  if (age >= metric.max_age_ms && age - metric.max_age_ms >= 1'000) {
-    return Freshness::expired;
+  if (age < metric.max_age_ms) {
+    return {Freshness::current, 1s};
   }
-  return Freshness::current;
+  const auto overdue = std::chrono::milliseconds{age - metric.max_age_ms};
+  if (overdue >= 1s) {
+    return {Freshness::expired, 1s};
+  }
+  return {Freshness::current, 1s - overdue};
 }
 
 template <class T>
@@ -82,9 +96,10 @@ std::optional<Event> project_event(const DecodedSnapshot& snapshot, const WatchS
   }
 
   const auto& metric = found->second;
-  Event event{
-      {snapshot.instance_id, metric.attempt.sequence, freshness(metric, now_ms), metric.refreshing},
-      {"--trigger", std::string(selection.event), "instance_id=" + snapshot.instance_id}};
+  const auto check = freshness(metric, now_ms);
+  Event event{{snapshot.instance_id, metric.attempt.sequence, check.state, metric.refreshing},
+              {"--trigger", std::string(selection.event), "instance_id=" + snapshot.instance_id},
+              check.delay};
   auto& arguments = event.arguments;
   add_argument(arguments, "captured_at_unix_ms", snapshot.captured_at_unix_ms);
   arguments.emplace_back(metric.attempt.sequence == 0 ? "status=unavailable"

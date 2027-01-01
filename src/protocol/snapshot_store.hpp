@@ -44,9 +44,12 @@ struct PinnedSnapshot {
 class SnapshotReader {
 public:
   /// Recheck the runtime path, lease and file on every read. Only identical bytes reuse a decode.
+  /// If requested, transfer only the validated file to the caller for change notification.
+  /// Clear that handle on a miss or error. Never transfer the directory or lease.
   /// @return A view valid until the next read or destruction, or nullptr on a cache miss.
   /// @throws std::runtime_error Under the same conditions as pin_cached_snapshot().
-  [[nodiscard]] const DecodedSnapshot* read(std::string_view runtime_dir);
+  [[nodiscard]] const DecodedSnapshot* read(std::string_view runtime_dir,
+                                            detail::RuntimeFd* observed = nullptr);
 
 private:
   CachedSnapshot cached_{};

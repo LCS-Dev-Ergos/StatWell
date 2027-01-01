@@ -59,7 +59,7 @@ daemon. See [Package Providers](Package-Providers.md).
 
 ## Watch Several Metrics
 
-Repeat the metric and event pair to share one process, one cache read per poll
+Repeat the metric and event pair to share one process, one cache read per iteration
 and one connection to the bar. Each pair must have a unique metric and a unique
 event name. Incomplete pairs and repeated names exit with status 2.
 
@@ -71,7 +71,7 @@ event name. Incomplete pairs and repeated names exit with status 2.
   --metric homebrew --event statwell_homebrew
 ```
 
-All events in a poll use the same snapshot and clock reading. Each event tracks
+All events in a batch use the same snapshot and clock reading. Each event tracks
 changes independently. A missing provider leaves the other feeds active.
 After a connection failure, the watcher registers all events again and replays
 the available metrics. Subscribers may receive duplicates after a partial send.
@@ -123,10 +123,19 @@ the watcher registers all events again at the next loop iteration. An existing
 retry delay can postpone this check. The first replay can precede the daemon's
 new sweep, so subscribers should still check value age.
 
-While connected, watch checks the publication every 200 ms. Each poll checks the
-lease and file permissions and reads the snapshot. When its bytes are unchanged,
-watch reuses the decoded snapshot and still evaluates freshness. If the publication is
-missing or invalid, or lacks all selected metrics, it checks again after 2 seconds.
+After a successful read with at least one selected metric, watch uses
+`kqueue` to observe the validated snapshot file. Replacing the file wakes the
+watcher. It allows two closely spaced publications after an idle period, then
+coalesces sustained bursts to one read per 200 ms. Intermediate samples can
+be skipped. If notifications fail, watch polls every 200 ms. Freshness
+transitions and periodic registration can shorten either wait.
+
+Even without notifications, watch rechecks the publication and the sleep
+clock after waiting at most one second during normal operation. Each read validates
+the runtime path, lease and file permissions. Only identical bytes reuse a
+decoded snapshot. Watch holds no publisher lease while waiting. A missing
+or invalid publication, or one lacking all selected metrics, still results
+in a two-second retry delay.
 
 Compute age from the value timestamp and the current Unix time. With a
 millisecond clock, a value is fresh when it exists and its age is nonnegative

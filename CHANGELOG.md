@@ -4,10 +4,11 @@
 
 ### Added
 
-- Watch several SketchyBar events in one process by repeating `--metric NAME --event NAME`. All feeds share one snapshot read per poll and reuse the decoded data while the bytes remain unchanged.
+- Watch several SketchyBar events in one process by repeating `--metric NAME --event NAME`. All feeds share one snapshot read per batch and reuse the decoded data while the bytes remain unchanged.
 
 ### Changed
 
+- Wake the macOS watcher on snapshot replacement with `kqueue`, coalesce rapid updates and fall back to polling if notifications fail.
 - Resample system metrics, rebuild CPU and network baselines and replay SketchyBar subscriptions after detected system sleep.
 - Each `watch` pair requires a distinct metric and event name. Version 0.1.0 used the last value of each repeated option. Incomplete pairs and duplicate names now exit with status 2.
 

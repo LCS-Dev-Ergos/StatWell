@@ -314,6 +314,7 @@ namespace {
 struct PublicationHandles {
   RuntimeFd directory;
   RuntimeFd lease;
+  RuntimeFd file;
 };
 
 std::optional<PublicationHandles> read_publication(std::string_view runtime_dir,
@@ -334,7 +335,7 @@ std::optional<PublicationHandles> read_publication(std::string_view runtime_dir,
     return std::nullopt;
   }
 
-  const RuntimeFd file(::openat(directory.get(), snapshot_name, O_RDONLY | entry_flags));
+  RuntimeFd file(::openat(directory.get(), snapshot_name, O_RDONLY | entry_flags));
   if (file.get() < 0) {
     if (errno == ENOENT) {
       return std::nullopt;
@@ -356,7 +357,7 @@ std::optional<PublicationHandles> read_publication(std::string_view runtime_dir,
   if (!daemon_active(directory, lock.get())) {
     return std::nullopt;
   }
-  return PublicationHandles{std::move(directory), std::move(lock)};
+  return PublicationHandles{std::move(directory), std::move(lock), std::move(file)};
 }
 } // namespace
 
@@ -378,9 +379,16 @@ std::optional<CachedSnapshot> read_cached_snapshot(std::string_view runtime_dir)
   return cached;
 }
 
-const DecodedSnapshot* SnapshotReader::read(std::string_view runtime_dir) {
-  if (!read_publication(runtime_dir, cached_)) {
+const DecodedSnapshot* SnapshotReader::read(std::string_view runtime_dir, RuntimeFd* observed) {
+  if (observed) {
+    *observed = RuntimeFd{};
+  }
+  auto handles = read_publication(runtime_dir, cached_);
+  if (!handles) {
     return nullptr;
+  }
+  if (observed) {
+    *observed = std::move(handles->file);
   }
   return &cached_.decoded;
 }

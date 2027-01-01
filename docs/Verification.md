@@ -138,7 +138,7 @@ The tests check capacities and valid ranges. To compare live values, take native
 | [Snapshots](Snapshot-Protocol.md) | `snapshot_contract`, `snapshot_decode`, `snapshot_store`, `cached_snapshot_cli` | Validation, retained values, lease ownership and cache misses. |
 | Scheduling | `daemon_cli`, `cadence_cli`, `resume`, `resume_cli` | Startup, refresh intervals, sleep detection and shutdown. |
 | [Providers](Package-Providers.md) | `package_process`, `sample_packages`, `daemon_provider_cli`, `refresh_cli` | Output limits, cancellation, background checks and coalescing. |
-| [SketchyBar](SketchyBar-Integration.md) | `watch_state`, `watch_cli` | Projection, replay and platform-specific delivery behavior. |
+| [SketchyBar](SketchyBar-Integration.md) | `watch_state`, `watch_cli` | Projection, freshness deadlines, vnode wakeups, polling fallback, replay and partial Mach delivery. |
 
 The provider tests use synthetic commands. The macOS transport tests use a test receiver. Validate live package metadata or visible bar updates separately in an environment where those operations are intended.
 

@@ -41,6 +41,8 @@ struct EventIdentity {
 struct Event {
   EventIdentity identity;
   std::vector<std::string> arguments;
+  /// Time until the next freshness transition, capped to recheck the lease and sleep clock.
+  std::chrono::milliseconds recheck_after;
 };
 
 /// Accept 1 to 64 ASCII letters, digits, dots, underscores or hyphens without a leading double
@@ -62,6 +64,8 @@ public:
 
   /// Check whether startup, a disconnect or the periodic replay requires registration.
   [[nodiscard]] bool registration_due(Clock::time_point now) const noexcept;
+  /// Bound a connected wait by the next periodic replay.
+  [[nodiscard]] Clock::time_point next_registration() const noexcept { return next_registration_; }
   /// Schedule registration in 30 seconds and allow the current value to replay.
   void registered(Clock::time_point now) noexcept;
   /// Compare instance, metric sequence, freshness and refresh state with the last delivery.

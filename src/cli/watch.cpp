@@ -11,6 +11,7 @@
 #include "protocol/snapshot_store.hpp"
 #include "sample_cli.hpp"
 #include "watch/sketchybar_mach.hpp"
+#include "watch/snapshot_wait.hpp"
 #include "watch/watch_state.hpp"
 
 #include <algorithm>
@@ -51,6 +52,7 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
   watch::SketchyBarSender sender(bar);
   detail::ResumeDetector resume;
   SnapshotReader reader;
+  watch::SnapshotWait changes;
   watch::DeliveryState delivery;
   std::set<std::string_view> missing;
   std::string last_diagnostic;
@@ -74,9 +76,10 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
       delivery.registered(now);
     }
 
+    detail::RuntimeFd observed;
     const DecodedSnapshot* cached = nullptr;
     try {
-      cached = reader.read(runtime_directory);
+      cached = reader.read(runtime_directory, &observed);
     } catch (const std::exception& error) {
       report(std::string("snapshot read failed: ") + error.what() + "; waiting for recovery");
       std::this_thread::sleep_for(std::chrono::seconds{2});
@@ -88,7 +91,9 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
       continue;
     }
 
+    const auto sampled = watch::DeliveryState::Clock::now();
     const auto timestamp = unix_ms();
+    auto deadline = delivery.next_registration();
     bool sent = false;
     bool failed = false;
     for (const auto& selection : selections) {
@@ -100,6 +105,7 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
         }
         continue;
       }
+      deadline = std::min(deadline, sampled + event->recheck_after);
       if (missing.erase(selection.metric) != 0) {
         std::cerr << "statwell watch: metric available (" << selection.metric << ")\n";
       }
@@ -114,6 +120,7 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
       sent = true;
     }
     if (failed) {
+      observed = detail::RuntimeFd{};
       report("Mach delivery failed; reconnecting");
       std::this_thread::sleep_for(delivery.disconnected());
       continue;
@@ -125,8 +132,12 @@ int run_watch(std::string_view runtime_directory, const std::vector<WatchSelecti
       std::cerr << "statwell watch: delivery recovered\n";
       last_diagnostic.clear();
     }
-    std::this_thread::sleep_for(missing.size() < selections.size() ? std::chrono::milliseconds{200}
-                                                                   : std::chrono::seconds{2});
+    if (missing.size() == selections.size()) {
+      observed = detail::RuntimeFd{};
+      std::this_thread::sleep_for(std::chrono::seconds{2});
+    } else {
+      changes.wait(observed.get(), deadline);
+    }
   }
 }
 #endif

@@ -8,6 +8,16 @@
 #include "watch/watch_state.hpp"
 #include "watch/sketchybar_mach.hpp"
 
+#if defined(__APPLE__)
+#include "protocol/runtime_directory.hpp"
+#include "watch/snapshot_wait.hpp"
+
+#include <cstdio>
+#include <filesystem>
+#include <thread>
+#include <unistd.h>
+#endif
+
 #include <algorithm>
 #include <cstdlib>
 #include <exception>
@@ -84,6 +94,12 @@ void test_freshness_identity() {
     }
     return event->identity;
   };
+  const auto delay = [&](std::int64_t now) {
+    return statwell::watch::project_event(source, {"cpu", "test"}, now).value().recheck_after;
+  };
+  expect(delay(9'950) == 50ms && delay(10'000) == 1s && delay(16'000) == 1s &&
+             delay(16'999) == 1ms && delay(17'000) == 1s,
+         "Wait for clock recovery or expiry, then resume bounded lease checks");
   const auto current = identity(10'000);
   expect(current == identity(16'999), "Delay expiry by one second for Lua wall time");
   const auto expired = identity(17'000);
@@ -95,6 +111,7 @@ void test_freshness_identity() {
   source.metrics.at("cpu").max_age_ms = std::numeric_limits<std::int64_t>::max();
   expect(identity(std::numeric_limits<std::int64_t>::max()).freshness == Freshness::current,
          "Freshness uses overflow-safe age subtraction");
+  expect(delay(10'000) == 1s, "Large age limits must not overflow the deadline");
   source.metrics.at("cpu").refreshing = true;
   expect(current != identity(10'000), "Refreshing state changes identity before sequence advances");
   source.metrics.at("cpu").attempt.sequence = 3;
@@ -102,6 +119,51 @@ void test_freshness_identity() {
   source.instance_id = "new-instance";
   expect(identity(10'000).instance == "new-instance", "Identity follows a new daemon instance");
 }
+
+#if defined(__APPLE__)
+void test_snapshot_wait() {
+  using Clock = DeliveryState::Clock;
+  statwell::watch::SnapshotWait changes;
+  const auto elapsed = [&changes](int fd, std::chrono::milliseconds timeout) {
+    const auto start = Clock::now();
+    changes.wait(fd, start + timeout);
+    return Clock::now() - start;
+  };
+  const auto pattern = (std::filesystem::temp_directory_path() / "statwell-wait.XXXXXX").string();
+  auto path = pattern;
+  auto replacement = pattern;
+  const statwell::detail::RuntimeFd file(::mkstemp(path.data()));
+  const statwell::detail::RuntimeFd next(::mkstemp(replacement.data()));
+  expect(file.get() >= 0 && next.get() >= 0, "Cannot create notification fixtures");
+  const auto idle = elapsed(file.get(), 350ms);
+  expect(idle >= 300ms && idle < 1s, "An unchanged file should wait until the deadline");
+
+  int result = -1;
+  std::jthread replace([&] {
+    std::this_thread::sleep_for(350ms);
+    result = ::rename(replacement.c_str(), path.c_str());
+  });
+  const auto notified = elapsed(file.get(), 3s);
+  replace.join();
+  expect(result == 0, "Cannot replace notification fixture");
+  expect(notified >= 300ms && notified < 900ms, "Atomic replacement must wake the watcher");
+  const auto pair = elapsed(file.get(), 3s);
+  expect(pair < 180ms, "Process an adjacent replacement without waiting a polling interval");
+  const auto burst = pair + elapsed(file.get(), 3s);
+  expect(burst >= 150ms && burst < 2s, "Bound sustained replacement bursts");
+  std::jthread remove([&] {
+    std::this_thread::sleep_for(350ms);
+    result = ::unlink(path.c_str());
+  });
+  const auto removed = elapsed(next.get(), 3s);
+  remove.join();
+  expect(result == 0 && removed >= 300ms && removed < 900ms, "Unlink must wake the watcher");
+  const auto fallback = elapsed(-1, 3s);
+  expect(fallback >= 180ms && fallback < 2s, "Failed registration must fall back to polling");
+  const auto bounded = elapsed(-1, 20ms);
+  expect(bounded >= 15ms && bounded < 180ms, "A pending deadline bounds the polling fallback");
+}
+#endif
 
 void test_delivery_and_payload() {
   DeliveryState delivery;
@@ -152,6 +214,9 @@ void test_delivery_and_payload() {
 } // namespace
 
 int main() try {
+#if defined(__APPLE__)
+  test_snapshot_wait();
+#endif
   test_projection();
   test_freshness_identity();
   test_delivery_and_payload();
